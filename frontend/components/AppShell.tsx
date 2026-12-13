@@ -3,10 +3,11 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useSettings } from "@/components/SettingsProvider";
 import { SiteFooter } from "@/components/SiteFooter";
 import { QuickIsland } from "@/components/QuickIsland";
+import { BackendWakeNotice } from "@/components/BackendWakeNotice";
 import { usePublishedHeight } from "@/lib/hooks/usePublishedHeight";
 import { startSmoothScroll } from "@/lib/smoothScroll";
 import { availableSeasons } from "@/lib/hooks/useSeason";
@@ -23,6 +24,11 @@ export function AppShell({ children }: { children: ReactNode }) {
   const headerRef = useRef<HTMLElement>(null);
 
   usePublishedHeight(headerRef, "--header-height");
+
+  // Bumped when the backend wakes from sleep: remounting the page re-runs the
+  // requests that timed out while it was starting.
+  const [wakeKey, setWakeKey] = useState(0);
+  const handleWake = useCallback(() => setWakeKey((k) => k + 1), []);
 
   // Eased wheel scrolling, off under reduced motion.
   useEffect(() => (reducedMotion ? undefined : startSmoothScroll()), [reducedMotion]);
@@ -104,12 +110,13 @@ export function AppShell({ children }: { children: ReactNode }) {
       </header>
 
       {/* md:pr-[76px] keeps text clear of the quick-links island (48px, 12px from the edge). */}
-      <main className="relative z-[2] mx-auto max-w-[1400px] px-5 pb-20 pt-7 md:pr-[76px]">
+      <main className="relative z-[2] mx-auto max-w-[1400px] px-5 pb-20 pt-7 md:pr-[76px]" key={wakeKey}>
         {children}
       </main>
 
       <SiteFooter />
       <QuickIsland />
+      <BackendWakeNotice onWake={handleWake} />
     </div>
   );
 }
