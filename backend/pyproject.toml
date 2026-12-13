@@ -13,7 +13,7 @@ dependencies = [
     "alembic>=1.16",
     "psycopg[binary]>=3.3",
     "httpx>=0.28",
-    "fastf1>=3.8",
+    "fastf1>=3.10",
     "python-dotenv>=1.2",
     # Parses the agent's generated SQL so it can be checked before it runs.
     "sqlglot>=30.19",

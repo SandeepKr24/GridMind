@@ -60,6 +60,16 @@ services:
       - key: OPENROUTER_API_KEY
         sync: false
 
+      # --- F1 TV login (FastF1) --------------------------------------------
+      # F1's timing archive needs an F1 TV Access/Pro/Premium account. FastF1
+      # signs in with these and signs in again when its 4-day token expires.
+      - key: FASTF1_AUTH_METHOD
+        value: password
+      - key: F1_USERNAME
+        sync: false
+      - key: F1_PASSWORD
+        sync: false
+
       # --- Sized for the free instance (512 MB, 0.1 CPU) --------------------
       # FastF1 holds a whole session in pandas while it loads; two at once
       # can exceed 512 MB and get the instance killed mid-ingest.

@@ -12,6 +12,7 @@ upstream API.
 from __future__ import annotations
 
 import logging
+import os
 import re
 import threading
 from collections.abc import Sequence
@@ -163,6 +164,14 @@ def enable_cache(cache_dir: str) -> None:
         fastf1.Cache.enable_cache(str(path))
         _cache_enabled = True
         logger.info("FastF1 cache enabled at %s", path)
+        if not (os.environ.get("F1_USERNAME") and os.environ.get("F1_PASSWORD")):
+            # Since Oct 2026 F1 serves its timing archive only to F1 TV
+            # subscribers. Without a login FastF1 still returns results (from
+            # Jolpica) but no laps, so every new session fails as incomplete.
+            logger.warning(
+                "F1_USERNAME or F1_PASSWORD is not set: lap timing cannot be "
+                "downloaded, and new sessions will be stored as incomplete"
+            )
 
 
 def _session_types_for(row: Any) -> tuple[SessionType, ...]:
