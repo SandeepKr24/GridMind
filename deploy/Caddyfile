@@ -1,0 +1,15 @@
+# HTTPS for the API. Caddy fetches and renews the Let's Encrypt certificate for
+# API_DOMAIN by itself; ports 80 and 443 must reach the VM for that to work.
+{$API_DOMAIN} {
+	encode zstd gzip
+
+	# Caddy sets X-Forwarded-For from the real client address. The API trusts
+	# it because Caddy's address is on the Docker bridge (172.16.0.0/12), which
+	# the Dockerfile's FORWARDED_ALLOW_IPS lists.
+	reverse_proxy api:8000
+
+	log {
+		output stdout
+		format console
+	}
+}

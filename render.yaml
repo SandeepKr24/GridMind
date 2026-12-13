@@ -1,0 +1,72 @@
+# Render Blueprint for the GridMind API (free web service).
+# Render reads this file from the repo root: Dashboard → New → Blueprint.
+# Postgres stays on Neon: Render's free Postgres is deleted 30 days after creation.
+# See deploy/RENDER.md for the full walkthrough and the free tier's limits.
+
+services:
+  - type: web
+    name: gridmind-api
+    runtime: docker
+    plan: free
+    # Pick the region nearest your Neon project (Neon's US East → virginia,
+    # US West → oregon, Europe → frankfurt, Asia → singapore). Every query
+    # crosses this distance, so it matters more than nearness to visitors.
+    region: singapore
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    autoDeployTrigger: commit
+    buildFilter:
+      paths:
+        - backend/**
+      ignoredPaths:
+        - backend/tests/**
+        - backend/scripts/**
+    envVars:
+      # Render routes traffic to this port. Set explicitly so the image's
+      # default (8000) and Render's (10000) can't disagree.
+      - key: PORT
+        value: "10000"
+
+      # --- Database (Neon DIRECT endpoints, not "-pooler") -----------------
+      - key: DATABASE_URL
+        sync: false
+      - key: DATABASE_URL_READONLY
+        sync: false
+      - key: DATABASE_SCHEMA
+        value: gridmind
+
+      # --- API --------------------------------------------------------------
+      # The Vercel site, exactly, no trailing slash. Comma-separate extras.
+      - key: CORS_ORIGINS
+        value: https://f1gridmind.vercel.app
+
+      # --- LLM --------------------------------------------------------------
+      - key: GROQ_API_KEY
+        sync: false
+      - key: GROQ_MODEL
+        value: openai/gpt-oss-20b
+      - key: GROQ_FALLBACK_MODEL
+        value: openai/gpt-oss-120b
+      - key: LLM_CHAIN
+        sync: false
+      - key: CEREBRAS_API_KEY
+        sync: false
+      - key: MISTRAL_API_KEY
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: OPENROUTER_API_KEY
+        sync: false
+
+      # --- Sized for the free instance (512 MB, 0.1 CPU) --------------------
+      # FastF1 holds a whole session in pandas while it loads; two at once
+      # can exceed 512 MB and get the instance killed mid-ingest.
+      - key: MAX_CONCURRENT_INGESTION_JOBS
+        value: "1"
+      - key: MAX_PENDING_INGESTION_JOBS
+        value: "4"
+      # 0.1 CPU parses sessions slowly; give a job more time before it's dropped.
+      - key: INGESTION_JOB_TIMEOUT_SECONDS
+        value: "600"

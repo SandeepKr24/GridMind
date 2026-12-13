@@ -1,0 +1,11 @@
+[Unit]
+Description=Nightly GridMind database backup
+
+[Timer]
+OnCalendar=*-*-* 03:30:00 UTC
+RandomizedDelaySec=15min
+# Runs at next boot if the VM was off at 03:30.
+Persistent=true
+
+[Install]
+WantedBy=timers.target

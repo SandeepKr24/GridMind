@@ -1,4 +1,5 @@
-"""The Groq client: request shape, parsing, retries and error mapping. No network."""
+"""The OpenAI-compatible client: request shape, parsing, retries, error mapping
+and the per-vendor differences. No network."""
 
 from __future__ import annotations
 
@@ -9,6 +10,7 @@ from typing import Any
 import httpx
 import pytest
 
+from app.config import LlmProviderName
 from app.llm import (
     JsonSchema,
     LLMError,
@@ -17,7 +19,12 @@ from app.llm import (
     LLMUnavailableError,
     Message,
 )
-from app.llm.groq import MAX_INLINE_WAIT_SECONDS, GroqProvider, parse_completion
+from app.llm.openai_compatible import (
+    MAX_INLINE_WAIT_SECONDS,
+    OpenAICompatibleProvider,
+    parse_completion,
+)
+from app.llm.profiles import PROFILES, ProviderProfile
 
 KEY = "gsk_test_secret"
 MODEL = "openai/gpt-oss-20b"
@@ -64,14 +71,20 @@ class Recorder:
         return body
 
 
-def provider(recorder: Recorder, sleeps: list[float] | None = None, **kwargs: Any) -> GroqProvider:
+def provider(
+    recorder: Recorder,
+    sleeps: list[float] | None = None,
+    *,
+    profile: ProviderProfile = PROFILES["groq"],
+    **kwargs: Any,
+) -> OpenAICompatibleProvider:
     record = sleeps if sleeps is not None else []
 
     async def fake_sleep(seconds: float) -> None:
         record.append(seconds)
 
-    return GroqProvider(
-        KEY, MODEL, transport=httpx.MockTransport(recorder), sleep=fake_sleep, **kwargs
+    return OpenAICompatibleProvider(
+        profile, KEY, MODEL, transport=httpx.MockTransport(recorder), sleep=fake_sleep, **kwargs
     )
 
 
@@ -128,9 +141,9 @@ class TestRequest:
 
     def test_refuses_to_build_without_key_or_model(self) -> None:
         with pytest.raises(ValueError):
-            GroqProvider("", MODEL)
+            OpenAICompatibleProvider(PROFILES["groq"], "", MODEL)
         with pytest.raises(ValueError):
-            GroqProvider(KEY, "")
+            OpenAICompatibleProvider(PROFILES["groq"], KEY, "")
 
 
 class TestParsing:
@@ -275,7 +288,9 @@ class TestFailures:
             await asyncio.sleep(1)
             return ok()
 
-        groq = GroqProvider(KEY, MODEL, transport=httpx.MockTransport(slow), deadline_seconds=0.01)
+        groq = OpenAICompatibleProvider(
+            PROFILES["groq"], KEY, MODEL, transport=httpx.MockTransport(slow), deadline_seconds=0.01
+        )
 
         with pytest.raises(LLMUnavailableError, match="no answer within"):
             await groq.complete(QUESTION)
@@ -351,3 +366,122 @@ class TestFailures:
             await provider(recorder).complete(QUESTION)
 
         assert len(str(caught.value)) < 400
+
+
+class TestProfiles:
+    """What differs between vendors: endpoint, token field, optional parameters."""
+
+    @pytest.mark.parametrize(
+        ("name", "url"),
+        [
+            ("groq", "https://api.groq.com/openai/v1/chat/completions"),
+            ("cerebras", "https://api.cerebras.ai/v1/chat/completions"),
+            ("mistral", "https://api.mistral.ai/v1/chat/completions"),
+            (
+                "gemini",
+                "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
+            ),
+            ("openrouter", "https://openrouter.ai/api/v1/chat/completions"),
+        ],
+    )
+    async def test_each_profile_posts_to_its_own_endpoint(
+        self, name: LlmProviderName, url: str
+    ) -> None:
+        recorder = Recorder(ok())
+
+        await provider(recorder, profile=PROFILES[name]).complete(QUESTION)
+
+        assert recorder.requests[0].url == url
+
+    async def test_base_url_can_be_overridden(self) -> None:
+        recorder = Recorder(ok())
+
+        await provider(recorder, base_url="https://proxy.example/v1/").complete(QUESTION)
+
+        assert recorder.requests[0].url == "https://proxy.example/v1/chat/completions"
+
+    @pytest.mark.parametrize(
+        ("name", "field"),
+        [
+            ("groq", "max_completion_tokens"),
+            ("cerebras", "max_completion_tokens"),
+            ("mistral", "max_tokens"),
+            ("gemini", "max_tokens"),
+            ("openrouter", "max_tokens"),
+        ],
+    )
+    async def test_token_cap_uses_the_vendors_field_name(
+        self, name: LlmProviderName, field: str
+    ) -> None:
+        recorder = Recorder(ok())
+
+        await provider(recorder, profile=PROFILES[name]).complete(QUESTION, max_tokens=77)
+
+        body = recorder.body()
+        assert body[field] == 77
+        other = {"max_tokens", "max_completion_tokens"} - {field}
+        assert other.isdisjoint(body)
+
+    @pytest.mark.parametrize("name", ["mistral", "openrouter"])
+    async def test_reasoning_effort_is_dropped_where_unsupported(
+        self, name: LlmProviderName
+    ) -> None:
+        # Sending it to a vendor that does not know it is a 400, not a no-op.
+        recorder = Recorder(ok())
+
+        await provider(recorder, profile=PROFILES[name], reasoning_effort="medium").complete(
+            QUESTION, reasoning_effort="low"
+        )
+
+        assert "reasoning_effort" not in recorder.body()
+
+    @pytest.mark.parametrize("name", ["groq", "cerebras", "gemini"])
+    async def test_reasoning_effort_is_sent_where_supported(self, name: LlmProviderName) -> None:
+        recorder = Recorder(ok())
+
+        await provider(recorder, profile=PROFILES[name]).complete(QUESTION, reasoning_effort="low")
+
+        assert recorder.body()["reasoning_effort"] == "low"
+
+    async def test_openrouter_only_routes_to_hosts_that_honour_the_schema(self) -> None:
+        # Otherwise OpenRouter may pick a host that silently ignores response_format.
+        recorder = Recorder(ok('{"a": 1}'))
+
+        await provider(recorder, profile=PROFILES["openrouter"]).complete(
+            QUESTION, schema=JsonSchema("x", {"type": "object"})
+        )
+
+        assert recorder.body()["provider"] == {"require_parameters": True}
+
+    @pytest.mark.parametrize("name", ["groq", "cerebras", "mistral", "gemini"])
+    async def test_other_vendors_get_no_extra_fields(self, name: LlmProviderName) -> None:
+        recorder = Recorder(ok())
+
+        await provider(recorder, profile=PROFILES[name]).complete(QUESTION)
+
+        assert "provider" not in recorder.body()
+
+    @pytest.mark.parametrize("status", [500, 502, 503, 504])
+    async def test_every_vendor_retries_server_errors(self, status: int) -> None:
+        recorder = Recorder(error(status), ok())
+
+        await provider(recorder, profile=PROFILES["mistral"]).complete(QUESTION)
+
+        assert len(recorder.requests) == 2
+
+    async def test_498_is_retried_only_on_groq(self) -> None:
+        # Groq's "capacity exceeded". Elsewhere it means nothing we know of.
+        with pytest.raises(LLMError, match="HTTP 498"):
+            await provider(Recorder(error(498)), profile=PROFILES["mistral"]).complete(QUESTION)
+
+    async def test_errors_name_the_vendor(self) -> None:
+        recorder = Recorder(error(401, "bad key"))
+
+        with pytest.raises(LLMError, match="mistral rejected the API key"):
+            await provider(recorder, profile=PROFILES["mistral"]).complete(QUESTION)
+
+    def test_repr_names_vendor_and_model_but_never_the_key(self) -> None:
+        text = repr(provider(Recorder(), profile=PROFILES["gemini"]))
+
+        assert "gemini" in text and MODEL in text
+        assert KEY not in text

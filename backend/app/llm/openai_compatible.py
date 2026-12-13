@@ -1,9 +1,10 @@
-"""Groq, through its OpenAI-compatible chat completions endpoint.
+"""Any vendor with an OpenAI-compatible chat completions endpoint.
 
-Plain httpx rather than the Groq SDK: it is one endpoint, and owning the
-request means owning the retry policy, which is the part that matters on a
-free tier (30 requests/min, 8K tokens/min, 200K tokens/day per model at the
-time of writing).
+Groq, Cerebras, Mistral, Gemini and OpenRouter all speak it; what differs
+between them lives in profiles.py. Plain httpx rather than any SDK: it is one
+endpoint, and owning the request means owning the retry policy, which is the
+part that matters on a free tier (Groq: 30 requests/min, 8K tokens/min, 200K
+tokens/day per model at the time of writing).
 
 Retry policy:
 - network errors and 5xx: bounded retries with backoff, then Unavailable;
@@ -27,7 +28,6 @@ from typing import Any
 
 import httpx
 
-from app.config import DEFAULT_GROQ_BASE_URL
 from app.llm.base import (
     Completion,
     JsonSchema,
@@ -39,6 +39,7 @@ from app.llm.base import (
     ReasoningEffort,
     Usage,
 )
+from app.llm.profiles import ProviderProfile
 from app.llm.text import plain_text
 
 logger = logging.getLogger(__name__)
@@ -47,8 +48,6 @@ logger = logging.getLogger(__name__)
 MAX_INLINE_WAIT_SECONDS = 15.0
 #: Upper bound on one complete() call, retries and waits included.
 DEFAULT_DEADLINE_SECONDS = 60.0
-#: 498 is Groq's "capacity exceeded"; it behaves like a 503.
-RETRYABLE = frozenset({498, 500, 502, 503, 504})
 #: Provider error text is echoed into our logs and errors; keep it bounded.
 MAX_ERROR_TEXT = 200
 
@@ -126,13 +125,14 @@ def parse_completion(payload: Any, *, fallback_model: str, latency_ms: int) -> C
     )
 
 
-class GroqProvider:
+class OpenAICompatibleProvider:
     def __init__(
         self,
+        profile: ProviderProfile,
         api_key: str,
         model: str,
         *,
-        base_url: str = DEFAULT_GROQ_BASE_URL,
+        base_url: str | None = None,
         reasoning_effort: str | None = None,
         timeout_seconds: float = 30.0,
         deadline_seconds: float = DEFAULT_DEADLINE_SECONDS,
@@ -141,10 +141,11 @@ class GroqProvider:
         sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,
     ) -> None:
         if not api_key or not model:
-            raise ValueError("GroqProvider needs both an API key and a model")
+            raise ValueError(f"{profile.name} provider needs both an API key and a model")
+        self._profile = profile
         self._api_key = api_key
         self._model = model
-        self._base_url = base_url.rstrip("/")
+        self._base_url = (base_url or profile.base_url).rstrip("/")
         self._reasoning_effort = reasoning_effort
         self._timeout = timeout_seconds
         self._deadline = deadline_seconds
@@ -154,11 +155,28 @@ class GroqProvider:
 
     def __repr__(self) -> str:
         # Never the key.
-        return f"GroqProvider(model={self._model!r})"
+        return f"OpenAICompatibleProvider({self._profile.name}, model={self._model!r})"
 
     @property
     def model(self) -> str:
         return self._model
+
+    @property
+    def profile(self) -> ProviderProfile:
+        return self._profile
+
+    @property
+    def base_url(self) -> str:
+        return self._base_url
+
+    @property
+    def reasoning_effort(self) -> str | None:
+        """The default effort, used when a call does not ask for one."""
+        return self._reasoning_effort
+
+    @property
+    def _label(self) -> str:
+        return f"{self._profile.name} {self._model}"
 
     async def complete(
         self,
@@ -184,7 +202,7 @@ class GroqProvider:
                     payload = await self._post(http, body)
             except TimeoutError as error:
                 raise LLMUnavailableError(
-                    f"groq {self._model}: no answer within {self._deadline:.0f}s"
+                    f"{self._label}: no answer within {self._deadline:.0f}s"
                 ) from error
         latency_ms = round((time.monotonic() - started) * 1000)
 
@@ -206,13 +224,15 @@ class GroqProvider:
         temperature: float,
         reasoning_effort: str | None,
     ) -> dict[str, Any]:
+        profile = self._profile
         body: dict[str, Any] = {
             "model": self._model,
             "messages": [{"role": m.role, "content": m.content} for m in messages],
-            "max_completion_tokens": max_tokens,
+            profile.max_tokens_field: max_tokens,
             "temperature": temperature,
         }
         if schema is not None:
+            body.update(profile.schema_extras)
             body["response_format"] = {
                 "type": "json_schema",
                 "json_schema": {
@@ -221,7 +241,8 @@ class GroqProvider:
                     "schema": schema.schema,
                 },
             }
-        if reasoning_effort is not None:
+        # An unknown parameter is a 400 on some vendors, so it is dropped there.
+        if reasoning_effort is not None and profile.supports_reasoning_effort:
             body["reasoning_effort"] = reasoning_effort
         return body
 
@@ -247,9 +268,9 @@ class GroqProvider:
                 delay = min(wait, MAX_INLINE_WAIT_SECONDS) if wait is not None else 2.0**attempt
 
             if has_retries_left:
-                logger.warning("groq %s: %s; retrying in %.1fs", self._model, failure, delay)
+                logger.warning("%s: %s; retrying in %.1fs", self._label, failure, delay)
                 await self._sleep(delay)
-        raise LLMUnavailableError(f"groq {self._model}: {failure} after {self._retries + 1} tries")
+        raise LLMUnavailableError(f"{self._label}: {failure} after {self._retries + 1} tries")
 
     def _raise_unless_retryable(self, response: httpx.Response, has_retries_left: bool) -> None:
         status = response.status_code
@@ -258,20 +279,20 @@ class GroqProvider:
             if has_retries_left and wait is not None and wait <= MAX_INLINE_WAIT_SECONDS:
                 return
             raise LLMRateLimitedError(
-                f"groq {self._model} rate limited: {_error_text(response)}", retry_after=wait
+                f"{self._label} rate limited: {_error_text(response)}", retry_after=wait
             )
-        if status in RETRYABLE:
+        if status in self._profile.retryable:
             return
         if status == 400 and _is_generation_failure(response):
             # What the model actually produced; the only way to fix a prompt.
             logger.warning(
-                "groq %s output rejected; generation began: %.300r",
-                self._model,
+                "%s output rejected; generation began: %.300r",
+                self._label,
                 _failed_generation(response),
             )
             raise LLMInvalidResponseError(
-                f"groq {self._model} output was unusable: {_error_text(response)}"
+                f"{self._label} output was unusable: {_error_text(response)}"
             )
         if status == 401:
-            raise LLMError("groq rejected the API key")
-        raise LLMError(f"groq {self._model} HTTP {status}: {_error_text(response)}")
+            raise LLMError(f"{self._profile.name} rejected the API key")
+        raise LLMError(f"{self._label} HTTP {status}: {_error_text(response)}")

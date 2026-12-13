@@ -13,7 +13,7 @@ import dataclasses
 import pytest
 
 from app.api.schemas.report import ReportOut
-from app.llm.groq import parse_completion
+from app.llm.openai_compatible import parse_completion
 from app.llm.text import plain_text
 from tests.test_reports_route import STORED
 

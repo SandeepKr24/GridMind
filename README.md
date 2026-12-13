@@ -37,9 +37,9 @@ question, GridMind says so rather than guessing.
 | Part | Stack | Hosting |
 | --- | --- | --- |
 | `frontend/` | Next.js 16, React 19, TypeScript, Tailwind | Vercel |
-| `backend/` | FastAPI, SQLAlchemy 2 (async, psycopg 3), Alembic, FastF1 | A long-running container (Railway, Render or Fly) |
-| Database | Postgres on [Neon](https://neon.tech), schema `gridmind` | Neon |
-| LLM | [Groq](https://console.groq.com), `openai/gpt-oss-20b` or `-120b` | Groq |
+| `backend/` | FastAPI, SQLAlchemy 2 (async, psycopg 3), Alembic, FastF1 | A Docker web service on Render's free plan ([deploy/RENDER.md](deploy/RENDER.md)) |
+| Database | Postgres 17, schema `gridmind` | [Neon](https://neon.tech) |
+| LLM | [Groq](https://console.groq.com) `openai/gpt-oss-20b`, optionally backed by a chain of other free tiers (`LLM_CHAIN`) | Groq, Cerebras, Mistral, Gemini, OpenRouter |
 
 ## Running locally
 
@@ -195,6 +195,14 @@ and the backend needs the frontend's domain for CORS.
 
 ### Backend container
 
+[deploy/RENDER.md](deploy/RENDER.md) walks through the setup this project uses:
+the container as a free Render web service, defined in `render.yaml`, with
+Postgres on Neon. The free plan has no persistent disk and spins down when
+idle, so two of the notes below are relaxed there; RENDER.md covers what that
+costs. [deploy/README.md](deploy/README.md) describes an alternative: everything
+under Docker Compose on one Oracle Cloud VM. The notes below apply to any
+container host.
+
 `backend/Dockerfile` builds the image. At boot it runs `alembic upgrade head`
 (set `RUN_MIGRATIONS=false` to skip that), then starts the server as a non-root
 user. On the host:
@@ -238,8 +246,11 @@ domain.
 
 - **Groq's free tier is small.** A question usually takes three LLM calls,
   and more when SQL has to be retried. At 8K tokens a minute that allows
-  roughly three questions a minute across all visitors. Beyond that, chat returns a 429 and the page says when
-  to retry.
+  roughly three questions a minute across all visitors. `LLM_CHAIN` adds other
+  vendors' free tiers behind it: a model out of quota is skipped until its
+  quota is likely back, and the next one answers. The prompts were tuned on
+  gpt-oss, so other models may write worse SQL. Only when every model in the
+  chain is out does chat return a 429, and the page says when to retry.
 - **Conversations are kept in memory**, so a restart or redeploy forgets them.
   The page then starts a new conversation without showing an error.
 - **Finishing gaps aren't shown.** The classification's GAP column and the race

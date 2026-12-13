@@ -1,0 +1,10 @@
+[Unit]
+Description=GridMind database backup to off-site storage
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+# Oracle's Ubuntu user: in the docker group, and owner of the rclone config.
+User=ubuntu
+ExecStart=/bin/sh /opt/gridmind/deploy/backup/gridmind-backup.sh

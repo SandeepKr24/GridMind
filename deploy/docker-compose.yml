@@ -1,0 +1,87 @@
+# GridMind on one VM: Postgres, the API, and Caddy terminating HTTPS.
+#
+#   cd deploy && cp .env.example .env && cp api.env.example api.env   # fill both
+#   docker compose up -d --build
+#
+# Only Caddy publishes ports. Postgres is reachable from the API container and,
+# for admin work, through an SSH tunnel to 127.0.0.1:5432 on the VM.
+# See deploy/README.md for the whole setup.
+
+name: gridmind
+
+services:
+  postgres:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in deploy/.env}
+      POSTGRES_DB: gridmind
+      # Read by postgres/init/01-gridmind.sh, which runs once, on an empty volume.
+      GRIDMIND_OWNER_PASSWORD: ${GRIDMIND_OWNER_PASSWORD:?set GRIDMIND_OWNER_PASSWORD}
+      GRIDMIND_READONLY_PASSWORD: ${GRIDMIND_READONLY_PASSWORD:?set GRIDMIND_READONLY_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./postgres/init:/docker-entrypoint-initdb.d:ro
+    # Sized for the 24 GB Always Free Arm VM; the image defaults assume a tiny box.
+    command:
+      - postgres
+      - -c
+      - shared_buffers=2GB
+      - -c
+      - effective_cache_size=8GB
+      - -c
+      - work_mem=32MB
+      - -c
+      - maintenance_work_mem=512MB
+      - -c
+      - max_connections=50
+    shm_size: 1g
+    ports:
+      # Loopback only: for an SSH tunnel, never the internet.
+      - "127.0.0.1:5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d gridmind"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build: ../backend
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    env_file: api.env
+    environment:
+      # Built here so each password lives in deploy/.env only. Passwords must be
+      # URL-safe (the setup uses hex), or they would need percent-encoding.
+      DATABASE_URL: postgresql://gridmind_owner:${GRIDMIND_OWNER_PASSWORD}@postgres:5432/gridmind
+      DATABASE_URL_READONLY: postgresql://gridmind_readonly:${GRIDMIND_READONLY_PASSWORD}@postgres:5432/gridmind
+      DATABASE_SCHEMA: gridmind
+    volumes:
+      - fastf1-cache:/data/fastf1-cache
+    expose:
+      - "8000"
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on:
+      - api
+    environment:
+      API_DOMAIN: ${API_DOMAIN:?set API_DOMAIN in deploy/.env}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+
+volumes:
+  pgdata:
+  fastf1-cache:
+  caddy-data:
+  caddy-config:

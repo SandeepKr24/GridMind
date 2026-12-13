@@ -157,3 +157,60 @@ class TestDefaults:
     def test_reasoning_effort_must_be_a_known_level(self) -> None:
         with pytest.raises(ValidationError):
             make(groq_reasoning_effort="maximum")
+
+
+class TestLlmChain:
+    def test_chain_is_empty_by_default(self) -> None:
+        assert make().llm_chain == []
+
+    def test_entries_parse_into_provider_and_model(self) -> None:
+        settings = make(llm_chain=" groq:openai/gpt-oss-20b , mistral:mistral-medium-latest ,")
+
+        assert [(e.provider, e.model) for e in settings.llm_chain] == [
+            ("groq", "openai/gpt-oss-20b"),
+            ("mistral", "mistral-medium-latest"),
+        ]
+
+    def test_model_may_itself_contain_colons(self) -> None:
+        # OpenRouter's free variants are named "<model>:free".
+        settings = make(llm_chain="openrouter:meta-llama/llama-3.3-70b-instruct:free")
+
+        assert settings.llm_chain[0].model == "meta-llama/llama-3.3-70b-instruct:free"
+
+    def test_provider_name_is_case_insensitive(self) -> None:
+        assert make(llm_chain="Groq:m").llm_chain[0].provider == "groq"
+
+    def test_duplicates_are_dropped_keeping_the_first(self) -> None:
+        settings = make(llm_chain="groq:a,mistral:b,groq:a")
+
+        assert [e.model for e in settings.llm_chain] == ["a", "b"]
+
+    @pytest.mark.parametrize("value", ["groq", "groq:", ":model", "openai:gpt-5", "groq: "])
+    def test_malformed_or_unknown_entries_fail_at_startup(self, value: str) -> None:
+        with pytest.raises(ValidationError):
+            make(llm_chain=value)
+
+    def test_blank_chain_means_unset(self) -> None:
+        assert make(llm_chain="  ").llm_chain == []
+
+    def test_vendor_keys_are_optional_secrets_and_blank_means_unset(self) -> None:
+        settings = make(
+            cerebras_api_key="csk-secret",
+            mistral_api_key=" ",
+            gemini_api_key="",
+            openrouter_api_key=None,
+        )
+
+        assert settings.cerebras_api_key is not None
+        assert settings.cerebras_api_key.get_secret_value() == "csk-secret"
+        assert "csk-secret" not in repr(settings)
+        assert settings.mistral_api_key is None
+        assert settings.gemini_api_key is None
+        assert settings.openrouter_api_key is None
+
+    def test_api_key_for_maps_each_vendor(self) -> None:
+        settings = make(groq_api_key="g", gemini_api_key="gm")
+
+        assert settings.api_key_for("groq") == "g"
+        assert settings.api_key_for("gemini") == "gm"
+        assert settings.api_key_for("mistral") is None

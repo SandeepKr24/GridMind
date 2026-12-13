@@ -3,6 +3,8 @@
 .env
 .env.*
 !.env.example
+# The VM's API settings (deploy/api.env.example is the template).
+deploy/api.env
 
 # Python
 __pycache__/
@@ -46,6 +48,7 @@ Thumbs.db
 .claude/skills/
 
 # Journal
+MIGRATION_PLAN.md
 JOURNAL.md
 
 # Brand source artwork.

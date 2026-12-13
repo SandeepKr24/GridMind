@@ -9,7 +9,8 @@ writer removes the database-level safety net without any visible symptom.
 from __future__ import annotations
 
 import re
-from typing import Annotated, Literal
+from dataclasses import dataclass
+from typing import Annotated, Literal, get_args
 from urllib.parse import urlsplit
 
 from pydantic import Field, SecretStr, field_validator, model_validator
@@ -24,6 +25,28 @@ _BARE_SCHEMES = ("postgresql://", "postgres://")
 _IDENTIFIER = re.compile(r"^[a-z_][a-z0-9_]*$")
 
 DEFAULT_GROQ_BASE_URL = "https://api.groq.com/openai/v1"
+
+#: Vendors an LLM_CHAIN entry may name. Each has a profile in app/llm/profiles.py.
+LlmProviderName = Literal["groq", "cerebras", "mistral", "gemini", "openrouter"]
+_PROVIDER_NAMES: frozenset[str] = frozenset(get_args(LlmProviderName))
+
+
+@dataclass(frozen=True, slots=True)
+class LlmChainEntry:
+    provider: LlmProviderName
+    model: str
+
+
+def _parse_chain_entry(raw: str) -> LlmChainEntry:
+    # Split on the first colon only: OpenRouter model names end in ":free".
+    provider, _, model = raw.partition(":")
+    provider, model = provider.strip().lower(), model.strip()
+    if provider not in _PROVIDER_NAMES:
+        known = ", ".join(sorted(_PROVIDER_NAMES))
+        raise ValueError(f"LLM_CHAIN entry {raw!r}: provider must be one of {known}")
+    if not model:
+        raise ValueError(f"LLM_CHAIN entry {raw!r} names no model; write provider:model")
+    return LlmChainEntry(provider, model)  # type: ignore[arg-type]
 
 
 def _normalise_driver(url: str) -> str:
@@ -70,6 +93,14 @@ class Settings(BaseSettings):
     # against the per-minute token quota, so "low" stretches the free tier.
     groq_reasoning_effort: Literal["low", "medium", "high"] | None = None
     groq_base_url: str = DEFAULT_GROQ_BASE_URL
+    # Ordered "provider:model" entries, tried in turn when one is out of quota
+    # or down. Unset: GROQ_MODEL, then GROQ_FALLBACK_MODEL. Entries whose
+    # vendor has no key are skipped at startup with a warning.
+    llm_chain: Annotated[list[LlmChainEntry], NoDecode] = Field(default_factory=list)
+    cerebras_api_key: SecretStr | None = None
+    mistral_api_key: SecretStr | None = None
+    gemini_api_key: SecretStr | None = None
+    openrouter_api_key: SecretStr | None = None
     llm_timeout_seconds: float = Field(default=30.0, gt=0)
 
     # --- Ingestion ------------------------------------------------------
@@ -126,7 +157,15 @@ class Settings(BaseSettings):
         return _normalise_driver(value)
 
     @field_validator(
-        "groq_api_key", "groq_model", "groq_fallback_model", "groq_reasoning_effort", mode="before"
+        "groq_api_key",
+        "groq_model",
+        "groq_fallback_model",
+        "groq_reasoning_effort",
+        "cerebras_api_key",
+        "mistral_api_key",
+        "gemini_api_key",
+        "openrouter_api_key",
+        mode="before",
     )
     @classmethod
     def _blank_means_unset(cls, value: object) -> object:
@@ -135,6 +174,24 @@ class Settings(BaseSettings):
         if isinstance(value, str) and not value.strip():
             return None
         return value.strip() if isinstance(value, str) else value
+
+    @field_validator("llm_chain", mode="before")
+    @classmethod
+    def _parse_chain(cls, value: object) -> object:
+        if not isinstance(value, str):
+            return value
+        entries: list[LlmChainEntry] = []
+        for raw in value.split(","):
+            if not raw.strip():
+                continue
+            entry = _parse_chain_entry(raw)
+            if entry not in entries:
+                entries.append(entry)
+        return entries
+
+    def api_key_for(self, provider: LlmProviderName) -> str | None:
+        key: SecretStr | None = getattr(self, f"{provider}_api_key")
+        return key.get_secret_value() if key is not None else None
 
     @field_validator("database_schema")
     @classmethod

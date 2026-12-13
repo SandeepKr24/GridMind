@@ -1,18 +1,22 @@
-# GridMind API: a long-running container for Railway, Render or Fly.
+# GridMind API: a long-running container. render.yaml runs it as a free Render
+# web service (see deploy/RENDER.md); deploy/docker-compose.yml runs it on one
+# VM next to Postgres (see deploy/README.md). Any container host works.
 #
 # Needs, at runtime:
-#   - DATABASE_URL, DATABASE_URL_READONLY (Neon direct endpoints), GROQ_*,
-#     CORS_ORIGINS: see .env.example;
+#   - DATABASE_URL, DATABASE_URL_READONLY (direct, unpooled endpoints),
+#     GROQ_* or LLM_CHAIN, CORS_ORIGINS: see .env.example;
 #   - a persistent volume at /data/fastf1-cache, or every cold question
 #     re-downloads its session from the timing API;
 #   - the host's health check pointed at /health (it never touches Postgres,
-#     so polling it does not keep Neon awake).
+#     so polling it does not keep a scale-to-zero database awake).
 #
 # Dependencies come from requirements.lock. After changing pyproject.toml:
 #   uv pip freeze --python .venv/Scripts/python.exe --exclude-editable > pins.txt
 #   uv pip compile pyproject.toml --python-version 3.13 \
 #     --python-platform x86_64-manylinux_2_28 -c pins.txt --no-header --no-annotate
-# and keep the header comment at the top of requirements.lock.
+# and keep the header comment at the top of requirements.lock. The pins carry no
+# platform markers, so the same lock builds on x86_64 and on Arm (aarch64); check
+# a new lock with --python-platform aarch64-manylinux_2_28 --only-binary :all:.
 
 FROM python:3.13-slim
 

@@ -3,7 +3,7 @@
 gpt-oss writes typographic spacing: a narrow no-break space (U+202F) between a
 first name and surname, a non-breaking hyphen (U+2011) in "one-stop". Rendered,
 they show as uneven gaps, and they also break exact matching against stored
-names. Every completion passes through `plain_text` (groq.py), and so do
+names. Every completion passes through `plain_text` (openai_compatible.py), and so do
 reports stored before this existed (report schema).
 
 Real punctuation stays: en and em dashes, curly quotes and apostrophes. Code
