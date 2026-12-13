@@ -45,7 +45,9 @@ export function BackendWakeNotice({ onWake }: { onWake?: () => void }) {
   const [visible, setVisible] = useState(false);
   const [elapsed, setElapsed] = useState(0);
   const onWakeRef = useRef(onWake);
-  onWakeRef.current = onWake;
+  useEffect(() => {
+    onWakeRef.current = onWake;
+  }, [onWake]);
 
   useEffect(() => {
     const base = apiBaseUrl();

@@ -1,8 +1,9 @@
 # Secrets
-
 .env
 .env.*
 !.env.example
+
+
 # The VM's API settings (deploy/api.env.example is the template).
 deploy/api.env
 
@@ -45,7 +46,7 @@ Thumbs.db
 .neon
 
 # Vendored agent skills.
-.claude/skills/
+.claude
 
 # Journal
 MIGRATION_PLAN.md
@@ -57,3 +58,6 @@ audio/
 
 # Brag skill output
 brag-output/
+
+#Test results
+test-results/
