@@ -4,6 +4,7 @@ Ask questions about Formula 1 races in plain English and get answers from real t
 
 [![Deployment](https://img.shields.io/github/deployments/SandeepKr24/GridMind/Production?label=deployment)](https://github.com/SandeepKr24/GridMind/deployments)
 [![Demo](https://img.shields.io/website?url=https%3A%2F%2Ff1gridmind.vercel.app&label=demo)](https://f1gridmind.vercel.app/)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![Python 3.13](https://img.shields.io/badge/python-3.13-3776AB?logo=python&logoColor=white)](backend/pyproject.toml)
 [![Next.js 16](https://img.shields.io/badge/next.js-16-000000?logo=nextdotjs&logoColor=white)](frontend/package.json)
 
@@ -309,7 +310,7 @@ GridMind/
 
 ## Roadmap
 
-- [ ] [TODO: list the planned features]
+If you have suggestions, please [open an issue](https://github.com/SandeepKr24/GridMind/issues) in this repo (creator is currently having an early-life crisis).
 
 ## Contributing
 
@@ -341,7 +342,7 @@ npm run lint
 
 ## License
 
-[TODO: choose a license and add a LICENSE file. The repository doesn't have one yet.]
+GridMind's code is released under the [MIT License](LICENSE). Team names and logos are not covered by it.
 
 ## Acknowledgments
 
