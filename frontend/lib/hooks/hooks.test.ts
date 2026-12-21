@@ -145,14 +145,6 @@ describe("useAsync", () => {
     expect(result.current.error).toBe(failure);
   });
 
-  it("stays idle when disabled", () => {
-    const fn = vi.fn(() => Promise.resolve(1));
-    const { result } = renderHook(() => useAsync(fn, [], { enabled: false }));
-
-    expect(result.current.status).toBe("idle");
-    expect(fn).not.toHaveBeenCalled();
-  });
-
   it("refetches on reload and when deps change", async () => {
     let n = 0;
     const { result, rerender } = renderHook(({ dep }) => useAsync(() => Promise.resolve(++n), [dep]), {

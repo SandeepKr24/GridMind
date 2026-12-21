@@ -87,7 +87,6 @@ class Database:
     """Owns both engines and their lifetime."""
 
     def __init__(self, settings: Settings) -> None:
-        self._settings = settings
         self.writer: AsyncEngine = _create_engine(settings.database_url, settings, read_only=False)
         self.reader: AsyncEngine = _create_engine(
             settings.database_url_readonly, settings, read_only=True

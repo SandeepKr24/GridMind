@@ -27,7 +27,7 @@ from app.db.models import Meeting, Season, Session
 from app.db.models.enums import SessionType
 from app.ingestion.base import ProviderError
 from app.ingestion.fastf1_provider import FastF1Provider
-from app.ingestion.normalizer import SessionWriter
+from app.ingestion.normalizer import SessionWriter, StoredSession
 from app.runtime import configure_event_loop
 
 logger = logging.getLogger("ingest")
@@ -67,6 +67,28 @@ async def already_stored(
     return ingested_at is not None
 
 
+async def fetch_and_store(
+    provider: FastF1Provider,
+    database: Database,
+    year: int,
+    round_number: int,
+    session_type: SessionType,
+) -> StoredSession:
+    # Blocking and CPU-heavy, so it runs off the event loop.
+    raw = await asyncio.to_thread(provider.fetch_session, year, round_number, session_type)
+    logger.info(
+        "fetched %s: %d rows%s",
+        raw.event.event_name,
+        raw.row_count,
+        f" ({'; '.join(raw.warnings)})" if raw.warnings else "",
+    )
+
+    # One transaction: either the session is complete and marked, or
+    # nothing is left behind.
+    async with database.writer.begin() as connection:
+        return await SessionWriter(connection).store(raw)
+
+
 async def run(args: argparse.Namespace) -> int:
     settings = Settings()  # type: ignore[call-arg]
     session_type = SessionType(args.session)
@@ -91,22 +113,9 @@ async def run(args: argparse.Namespace) -> int:
             args.round_number,
             session_type.value,
         )
-        # Blocking and CPU-heavy, so it runs off the event loop.
-        raw = await asyncio.to_thread(
-            provider.fetch_session, args.year, args.round_number, session_type
+        stored = await fetch_and_store(
+            provider, database, args.year, args.round_number, session_type
         )
-        logger.info(
-            "fetched %s: %d rows%s",
-            raw.event.event_name,
-            raw.row_count,
-            f" ({'; '.join(raw.warnings)})" if raw.warnings else "",
-        )
-
-        # One transaction: either the session is complete and marked, or
-        # nothing is left behind.
-        async with database.writer.begin() as connection:
-            stored = await SessionWriter(connection).store(raw)
-
         logger.info(
             "stored session %d: %d rows, complete=%s",
             stored.session_id,

@@ -14,7 +14,6 @@ from __future__ import annotations
 
 import datetime as dt
 from dataclasses import dataclass, field
-from typing import Protocol
 
 from app.db.models.enums import SessionType
 
@@ -153,24 +152,3 @@ class RawSession:
     def row_count(self) -> int:
         """Total rows this session contributes. Reported on the job."""
         return len(self.results) + len(self.laps) + len(self.pit_stops) + len(self.race_control)
-
-
-class TimingProvider(Protocol):
-    """What the ingestion pipeline needs from a data source."""
-
-    def fetch_schedule(self, season: int) -> tuple[RawEvent, ...]:
-        """The season calendar. Cheap enough to call on a page load."""
-        ...
-
-    def fetch_session(
-        self, season: int, round_number: int, session_type: SessionType
-    ) -> RawSession:
-        """One session, whole.
-
-        Slow — 30 to 120 seconds cold — which is the entire reason ingestion
-        runs as a background job with a progress-reporting row.
-
-        Raises `SessionNotAvailableError` if the session has no data yet, and
-        `ProviderError` for anything else.
-        """
-        ...

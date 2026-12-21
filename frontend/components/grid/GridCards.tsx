@@ -35,7 +35,7 @@ function Headshot({ driver, colour }: { driver: GridDriver; colour: string }) {
   const showPhoto = driver.headshot_url !== null && !failed;
   return (
     <div
-      className="relative h-28 w-28 shrink-0 overflow-hidden rounded-sm"
+      className="relative h-28 w-28 shrink-0 overflow-hidden rounded-lg"
       style={{ background: `linear-gradient(160deg, ${colour}55, ${colour}10 70%)` }}
     >
       {showPhoto ? (
@@ -60,22 +60,28 @@ function Headshot({ driver, colour }: { driver: GridDriver; colour: string }) {
   );
 }
 
+function LiveryStrip({ colour }: { colour: string }) {
+  return (
+    <span
+      aria-hidden="true"
+      className="absolute inset-x-0 top-0 h-[3px]"
+      style={{ backgroundColor: colour }}
+    />
+  );
+}
+
 export function DriverCard({ driver, team }: { driver: GridDriver; team: GridTeam }) {
   const colour = liveryColour(team);
   const bio = DRIVER_BIOS[driver.code];
   return (
-    <Panel as="article" className="relative flex animate-rise gap-4 p-5">
-      <span
-        aria-hidden="true"
-        className="absolute bottom-0 left-0 top-0 w-[3px]"
-        style={{ backgroundColor: colour }}
-      />
+    <Panel as="article" className="relative flex animate-rise gap-4 overflow-hidden p-5">
+      <LiveryStrip colour={colour} />
       <Headshot driver={driver} colour={colour} />
       <div className="min-w-0">
         <div className="gm-label">
           #{driver.number} · {driver.code}
         </div>
-        <h2 className="m-0 mt-1 font-display text-xl font-semibold uppercase leading-tight tracking-[0.02em]">
+        <h2 className="m-0 mt-1 font-display text-xl font-semibold leading-tight">
           {driverName(driver)}
         </h2>
         <TeamName name={driver.team_name} className="mt-1 text-sm text-ink-dim" />
@@ -92,12 +98,8 @@ export function TeamCard({ team }: { team: GridTeam }) {
   const info = team.key ? TEAM_INFO[team.key] : undefined;
   const logo = teamLogoSrc(team.key);
   return (
-    <Panel as="article" className="relative flex animate-rise flex-col gap-4 p-5">
-      <span
-        aria-hidden="true"
-        className="absolute bottom-0 left-0 top-0 w-[3px]"
-        style={{ backgroundColor: colour }}
-      />
+    <Panel as="article" className="relative flex animate-rise flex-col gap-4 overflow-hidden p-5">
+      <LiveryStrip colour={colour} />
       <div className="flex items-center gap-4">
         <div
           className="flex h-16 w-16 shrink-0 items-center justify-center rounded-sm"
@@ -118,7 +120,7 @@ export function TeamCard({ team }: { team: GridTeam }) {
         </div>
         <div className="min-w-0">
           <div className="gm-label">{team.name}</div>
-          <h2 className="m-0 mt-1 font-display text-xl font-semibold uppercase leading-tight tracking-[0.02em]">
+          <h2 className="m-0 mt-1 font-display text-xl font-semibold leading-tight">
             {info?.fullName ?? team.name}
           </h2>
         </div>

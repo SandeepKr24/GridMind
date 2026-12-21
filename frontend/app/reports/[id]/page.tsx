@@ -5,8 +5,8 @@ import { useCallback } from "react";
 import { useParams } from "next/navigation";
 import { getReport } from "@/lib/api/reports";
 import { useAsync } from "@/lib/hooks/useAsync";
-import { askHref } from "@/lib/hooks/useUrlParam";
 import { AsyncBoundary } from "@/components/AsyncBoundary";
+import { AskLink } from "@/components/chat/AnalystProvider";
 import {
   Button,
   EmptyState,
@@ -28,16 +28,16 @@ export default function ReportPage() {
       {(report) => (
         <article className="mx-auto flex max-w-[860px] animate-fade flex-col gap-6">
           <header className="border-b border-line pb-6">
-            <div className="gm-label text-accent">
+            <div className="gm-case gm-label">
               {report.report_type.toUpperCase().replace(/_/g, " ")}
             </div>
-            <h1 className="m-0 mt-3 font-display text-[clamp(32px,5vw,56px)] font-bold uppercase leading-none">
+            <h1 className="m-0 mt-3 gm-title text-[clamp(32px,5vw,56px)]">
               {report.event_name}
             </h1>
             <div className="mt-3 flex flex-wrap gap-4 text-sm text-ink-ghost">
-              <span>{report.season} SEASON</span>
+              <span>{report.season} season</span>
               <span>
-                {report.trigger === "automatic" ? "AUTO-GENERATED" : "ON REQUEST"}
+                {report.trigger === "automatic" ? "Auto-generated" : "On request"}
               </span>
               <span>{report.model}</span>
               <span>{formatTimestamp(report.generated_at)}</span>
@@ -53,7 +53,7 @@ export default function ReportPage() {
             <div className="flex flex-col gap-8">
               {report.sections.map((section) => (
                 <section key={section.heading}>
-                  <h2 className="gm-heading mb-3 text-lg">{section.heading}</h2>
+                  <h2 className="gm-case gm-heading m-0 mb-2 text-2xl">{section.heading}</h2>
                   <p className="m-0 whitespace-pre-line text-lg leading-[1.75] text-ink-muted text-pretty">
                     {section.body}
                   </p>
@@ -66,17 +66,15 @@ export default function ReportPage() {
             <div className="text-sm text-ink-dim">
               Every number in this report came from stored timing data.
             </div>
-            <div className="flex gap-2.5">
+            <div className="flex flex-wrap gap-2.5">
               <Link href={`/races/${report.race_id}`}>
-                <Button variant="quiet">RACE DATA</Button>
+                <Button variant="quiet" className="gm-case">RACE DATA</Button>
               </Link>
-              <Link
-                href={askHref(
-                  `Who gained the most positions at the ${report.season} ${report.event_name}?`
-                )}
+              <AskLink
+                question={`Who gained the most positions at the ${report.season} ${report.event_name}?`}
               >
-                <Button variant="quiet">ASK ABOUT THIS RACE</Button>
-              </Link>
+                <Button variant="quiet" className="gm-case">ASK ABOUT THIS RACE</Button>
+              </AskLink>
             </div>
           </Panel>
         </article>

@@ -11,28 +11,21 @@ import type { AsyncState } from "@/lib/hooks/useAsync";
  */
 export function AsyncBoundary<T>({
   state,
-  onRetry,
   loading,
   children,
 }: {
   state: AsyncState<T> & { reload?: () => void };
-  onRetry?: () => void;
   loading?: ReactNode;
   children: (data: T) => ReactNode;
 }) {
-  if (state.status === "loading" || state.status === "idle") {
+  if (state.status === "loading") {
     return <>{loading ?? <SkeletonRows />}</>;
   }
 
   if (state.status === "error") {
     const { title, body } = describeError(state.error);
-    const retry =
-      onRetry ??
-      (state.reload as (() => void) | undefined) ??
-      undefined;
-
     // A 404 is not a crash — the caller usually wants an empty state instead.
-    return <ErrorState title={title} body={body} onRetry={retry} />;
+    return <ErrorState title={title} body={body} onRetry={state.reload} />;
   }
 
   return <>{children(state.data)}</>;

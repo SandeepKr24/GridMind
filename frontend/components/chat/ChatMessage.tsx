@@ -24,17 +24,19 @@ export function ChatMessageView({ message }: { message: Message }) {
 
   return (
     <div
-      className={`animate-rise pl-4 ${
-        isUser ? "border-l-2 border-line-strong opacity-90" : "border-l-2 border-accent"
+      data-role={message.role}
+      className={`animate-rise ${
+        isUser ? "ml-auto w-fit max-w-[88%] rounded-[14px] rounded-br-[3px] bg-rail px-4 py-2.5" : ""
       }`}
     >
-      <div className="gm-label mb-2">{isUser ? "YOU" : "RACE ANALYST"}</div>
+      {/* The bubble already sets questions apart, so "You" is only read out. */}
+      <div className={isUser ? "sr-only" : "gm-case gm-label mb-2"}>{isUser ? "YOU" : "RACE ANALYST"}</div>
 
       {message.entities ? <EntityChip entities={message.entities} /> : null}
 
       <p
         className={`m-0 text-base leading-[1.65] text-pretty ${
-          isUser ? "text-ink-muted" : "text-[#E2E6EB]"
+          isUser ? "text-white" : "text-ink"
         }`}
       >
         {message.text}
@@ -44,14 +46,14 @@ export function ChatMessageView({ message }: { message: Message }) {
 
       {message.table && message.table.rows.length > 0 ? (
         <div className="mt-4 overflow-x-auto">
-          <table className="w-full min-w-[360px] border-collapse">
+          <table className="w-full min-w-[280px] border-collapse">
             <thead>
               <tr className="text-left">
                 {message.table.columns.map((col) => (
                   <th
                     key={col}
                     scope="col"
-                    className="gm-label whitespace-nowrap pb-2 pr-4 font-normal"
+                    className="gm-case gm-label whitespace-nowrap pb-2 pr-4 font-normal"
                   >
                     {col}
                   </th>
@@ -85,7 +87,7 @@ export function ChatMessageView({ message }: { message: Message }) {
       ) : null}
 
       {message.sources && message.sources.length > 0 ? (
-        <div className="mt-3 text-xs text-ink-trace">
+        <div className="gm-case mt-3 text-xs text-ink-ghost">
           SOURCE · {message.sources.join(" · ")}
         </div>
       ) : null}
@@ -107,7 +109,7 @@ function EntityChip({
   if (parts.length === 0) return null;
 
   return (
-    <div className="mb-2.5 inline-flex items-center gap-2 border border-line-strong bg-surface-inset px-2.5 py-1">
+    <div className="mb-2.5 flex w-fit items-center gap-2 rounded-md border border-line-strong bg-surface-inset px-2.5 py-1">
       <span
         aria-hidden="true"
         className="h-1.5 w-1.5 rounded-full bg-status-ready"

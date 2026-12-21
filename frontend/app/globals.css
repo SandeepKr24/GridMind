@@ -11,7 +11,7 @@
   }
 
   ::selection {
-    background: #e8112d;
+    background: #2c38bc;
     color: #fff;
   }
 
@@ -25,9 +25,16 @@
     scroll-margin-top: calc(var(--header-height, 64px) + var(--section-nav-height, 0px) + 16px);
   }
 
+  /* Beside the rail there is no bar across the top to clear. */
+  @media (min-width: 1024px) {
+    [id] {
+      scroll-margin-top: calc(var(--section-nav-height, 0px) + 16px);
+    }
+  }
+
   /* Visible focus is non-negotiable — keyboard users need to see where they are. */
   :focus-visible {
-    outline: 2px solid #e8112d;
+    outline: 2px solid #a3adff;
     outline-offset: 2px;
   }
 
@@ -51,33 +58,48 @@
 @layer components {
   /*
    * Type scale: Tailwind's own steps (text-xs 12px up to text-4xl 36px), with
-   * 12px as the floor. Monospace is for data only; labels use the body font,
-   * because small uppercase monospace with wide tracking is hard to read.
+   * 12px as the floor. Labels and headings are in sentence case.
    */
   .gm-label {
-    @apply font-body text-xs font-semibold uppercase tracking-[0.08em] text-ink-ghost;
+    @apply font-body text-sm font-medium text-ink-dim;
   }
 
   .gm-heading {
-    @apply font-display font-semibold uppercase tracking-[0.06em] text-ink-dim;
+    @apply font-display font-bold tracking-[-0.02em] text-ink;
+  }
+
+  .gm-title {
+    @apply font-display font-extrabold leading-[1.02] tracking-[-0.035em] text-balance;
+  }
+
+  /*
+   * Shows text that arrives in capitals (API headings, status words) in
+   * sentence case. Only for text that is all capitals: it would also lower
+   * names and codes. ::first-letter needs a block, hence inline-block.
+   */
+  .gm-case {
+    display: inline-block;
+    text-transform: lowercase;
+  }
+  .gm-case::first-letter {
+    text-transform: uppercase;
+  }
+  th.gm-case {
+    display: table-cell;
+  }
+
+  /* White focus ring on the rail, where the usual one is too close in colour. */
+  .gm-rail :focus-visible {
+    outline-color: #fff;
+  }
+  .gm-rail-scroll {
+    scrollbar-width: thin;
+    scrollbar-color: theme("colors.rail.dim") transparent;
   }
 
   /* A panel body that scrolls by itself: a thin scrollbar in the theme's colours. */
   .gm-scroll-box {
     scrollbar-width: thin;
     scrollbar-color: theme("colors.ink.trace") transparent;
-  }
-
-  /* Screen-reader-only, used for the Loading Pit live region. */
-  .gm-sr-only {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    padding: 0;
-    margin: -1px;
-    overflow: hidden;
-    clip: rect(0, 0, 0, 0);
-    white-space: nowrap;
-    border-width: 0;
   }
 }

@@ -18,7 +18,7 @@ import { ChartTooltip, type TooltipState } from "./ChartTooltip";
 
 const HEIGHT = 280;
 const M = { top: 12, right: 18, bottom: 30, left: 58 };
-const SURFACE = "#0E1013";
+const SURFACE = "#14161F";
 /** Pixels a lap label needs so neighbouring labels never touch. */
 const LABEL_ROOM = 32;
 
@@ -107,7 +107,7 @@ export function LapPaceChart({
           role="img"
           aria-label={`Lap time traces for ${series.map((t) => t.driver_name).join(", ")}. Use the arrow keys to read each lap.`}
           tabIndex={0}
-          className="block touch-pan-y outline-none focus-visible:outline-2 focus-visible:outline-accent"
+          className="block touch-pan-y outline-none focus-visible:outline-2 focus-visible:outline-link"
           onPointerMove={onPointerMove}
           onPointerLeave={() => setHoverLap(null)}
           onFocus={() => setHoverLap((lap) => lap ?? lastLap)}
@@ -137,7 +137,7 @@ export function LapPaceChart({
           ))}
 
           {hoverLap !== null ? (
-            <line x1={x(hoverLap)} x2={x(hoverLap)} y1={M.top} y2={M.top + plotH} stroke="#3A4049" />
+            <line x1={x(hoverLap)} x2={x(hoverLap)} y1={M.top} y2={M.top + plotH} stroke="#8387A1" />
           ) : null}
 
           <g clipPath="url(#pace-plot)">
@@ -154,7 +154,7 @@ export function LapPaceChart({
               />
             ))}
             {series.map((trace, i) => {
-              const lap = trace.laps.find((l) => l.lap_number === (hoverLap ?? -1)) ?? (hoverLap === null ? trace.laps[trace.laps.length - 1] : undefined);
+              const lap = hoverLap === null ? trace.laps.at(-1) : trace.laps.find((l) => l.lap_number === hoverLap);
               if (!lap || lap.lap_time_ms > max) return null;
               return (
                 <circle

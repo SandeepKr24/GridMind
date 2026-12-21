@@ -3,34 +3,26 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 export type AsyncState<T> =
-  | { status: "idle"; data: null; error: null }
   | { status: "loading"; data: null; error: null }
   | { status: "success"; data: T; error: null }
   | { status: "error"; data: null; error: unknown };
+
+const LOADING = { status: "loading", data: null, error: null } as const;
 
 /**
  * Minimal data-fetching hook. Deliberately not a server-state library — the
  * frontend plan says not to add one until API caching actually gets complex.
  *
- * Every screen using this handles all four states, which is the point: with no
+ * Every screen using this handles all three states, which is the point: with no
  * backend running, "error" is the honest thing to show rather than a placeholder.
  */
-export function useAsync<T>(
-  fn: () => Promise<T>,
-  deps: readonly unknown[],
-  options: { enabled?: boolean } = {}
-) {
-  const enabled = options.enabled ?? true;
+export function useAsync<T>(fn: () => Promise<T>, deps: readonly unknown[]) {
   const [reloadToken, setReloadToken] = useState(0);
 
   // A primitive identity for the current request. Changing it resets state.
-  const requestKey = JSON.stringify([deps, enabled, reloadToken]);
+  const requestKey = JSON.stringify([deps, reloadToken]);
 
-  const [state, setState] = useState<AsyncState<T>>(() => ({
-    status: enabled ? "loading" : "idle",
-    data: null,
-    error: null,
-  }));
+  const [state, setState] = useState<AsyncState<T>>(LOADING);
 
   // Reset during render when the request identity changes. This is React's
   // documented pattern for deriving state from changing inputs, and avoids the
@@ -38,11 +30,7 @@ export function useAsync<T>(
   const [renderedKey, setRenderedKey] = useState(requestKey);
   if (renderedKey !== requestKey) {
     setRenderedKey(requestKey);
-    setState({
-      status: enabled ? "loading" : "idle",
-      data: null,
-      error: null,
-    });
+    setState(LOADING);
   }
 
   // Callers pass inline closures, so `fn` changes every render. Keep the latest
@@ -55,8 +43,6 @@ export function useAsync<T>(
   const reload = useCallback(() => setReloadToken((n) => n + 1), []);
 
   useEffect(() => {
-    if (!enabled) return;
-
     let cancelled = false;
 
     fnRef
@@ -71,7 +57,7 @@ export function useAsync<T>(
     return () => {
       cancelled = true;
     };
-  }, [requestKey, enabled]);
+  }, [requestKey]);
 
   return { ...state, reload };
 }

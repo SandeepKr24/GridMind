@@ -11,9 +11,9 @@ import { useAsync } from "@/lib/hooks/useAsync";
 import { useIngestionJob } from "@/lib/hooks/useIngestionJob";
 import { usePublishedHeight } from "@/lib/hooks/usePublishedHeight";
 import { useSettings } from "@/components/SettingsProvider";
-import { askHref, isValidJobId, useUrlParam } from "@/lib/hooks/useUrlParam";
+import { isValidJobId, useUrlParam } from "@/lib/hooks/useUrlParam";
 import { AsyncBoundary, isNotFound } from "@/components/AsyncBoundary";
-import { LoadingPit } from "@/components/LoadingPit";
+import { JobPit } from "@/components/LoadingPit";
 import {
   Button,
   EmptyState,
@@ -34,7 +34,9 @@ import {
   PitStopTable,
   RaceControlList,
 } from "@/components/race/RaceTables";
+import { AskLink } from "@/components/chat/AnalystProvider";
 import { formatTimestamp } from "@/lib/format";
+import { notifyRoundsChanged } from "@/lib/roundsChanged";
 import { scrollToElement } from "@/lib/smoothScroll";
 import type { RaceDetail, RaceStats, Report } from "@/lib/api/types";
 
@@ -87,6 +89,7 @@ function RaceDetailContent() {
       if (ok) {
         setJobId(null);
         raceState.reload();
+        notifyRoundsChanged();
       }
     },
     [raceState, setJobId]
@@ -149,17 +152,12 @@ function RaceDetailContent() {
         )}
       </AsyncBoundary>
 
-      <LoadingPit
-        active={(job.isActive || job.isFailed) && !dismissed}
-        stage={job.stage}
-        stageIndex={job.stageIndex}
-        elapsedSeconds={job.elapsedSeconds}
-        failed={job.isFailed}
-        overdue={job.isOverdue}
-        error={job.error}
-        log={job.log}
+      <JobPit
+        job={job}
+        hidden={dismissed}
         onRetry={retryIngest}
-        onDismiss={() => (job.isFailed ? setJobId(null) : setDismissed(true))}
+        onHide={() => setDismissed(true)}
+        onClear={() => setJobId(null)}
       />
     </div>
   );
@@ -175,23 +173,23 @@ function RaceHeader({
   busy: boolean;
 }) {
   const facts = [
-    { label: "LAPS", value: race.total_laps === null ? "-" : String(race.total_laps) },
-    { label: "FASTEST LAP", value: race.fastest_lap_time ?? "-" },
+    { label: "Laps", value: race.total_laps === null ? "-" : String(race.total_laps) },
+    { label: "Fastest lap", value: race.fastest_lap_time ?? "-" },
     {
-      label: "SAFETY CARS",
+      label: "Safety cars",
       value: race.safety_car_periods === null ? "-" : String(race.safety_car_periods),
     },
-    { label: "MARGIN", value: race.winning_margin ?? "-" },
+    { label: "Margin", value: race.winning_margin ?? "-" },
   ];
 
   return (
-    <Panel className="animate-fade p-[clamp(20px,4vw,32px)]">
+    <div className="animate-fade">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <div className="gm-label">
-            {race.season} · ROUND {race.round}
+            {race.season} · Round {race.round}
           </div>
-          <h1 className="m-0 mt-2 font-display text-[clamp(30px,5vw,56px)] font-bold uppercase leading-none">
+          <h1 className="m-0 mt-2 gm-title text-[clamp(34px,4.4vw,54px)]">
             {race.event_name}
           </h1>
           <div className="mt-2 text-sm text-ink-dim">
@@ -211,15 +209,15 @@ function RaceHeader({
         </div>
       </div>
 
-      <div className="mt-6 grid grid-cols-[repeat(auto-fit,minmax(min(130px,100%),1fr))] gap-px bg-line">
+      <div className="mt-7 grid grid-cols-2 gap-4 min-[600px]:grid-cols-4">
         {facts.map((f) => (
-          <div key={f.label} className="bg-surface-raised px-4 py-3">
-            <div className="gm-label mb-1.5">{f.label}</div>
-            <div className="font-mono text-lg text-ink">{f.value}</div>
+          <div key={f.label}>
+            <div className="gm-label mb-0.5">{f.label}</div>
+            <div className="font-mono text-2xl font-bold tracking-[-0.02em] text-ink">{f.value}</div>
           </div>
         ))}
       </div>
-    </Panel>
+    </div>
   );
 }
 
@@ -239,7 +237,7 @@ function NotIngested({
         body="This round has not taken place. There is no timing data to fetch."
         action={
           <Link href="/races">
-            <Button variant="quiet">BACK TO CALENDAR</Button>
+            <Button variant="quiet">Back to calendar</Button>
           </Link>
         }
       />
@@ -249,9 +247,9 @@ function NotIngested({
   return (
     <Panel className="p-[clamp(20px,4vw,32px)]">
       <div className="mb-3.5 gm-label text-status-pending">
-        SESSION NOT INGESTED
+        Session not ingested
       </div>
-      <div className="font-display text-[clamp(22px,3.5vw,30px)] font-semibold uppercase leading-tight">
+      <div className="font-display text-[clamp(22px,3.5vw,30px)] font-semibold leading-tight">
         Timing data has not been fetched yet
       </div>
       <p className="mt-3 max-w-[560px] text-sm leading-relaxed text-ink-muted text-pretty">
@@ -365,14 +363,14 @@ function SectionNav() {
     <nav
       ref={navRef}
       aria-label="Sections"
-      className="sticky top-[var(--header-height,64px)] z-30 -mx-5 flex gap-0.5 overflow-x-auto border-y border-line bg-surface-base/[0.92] px-5 py-2 backdrop-blur-[10px] [scrollbar-width:none]"
+      className="sticky top-[var(--header-height,64px)] z-30 -mx-5 flex gap-0.5 overflow-x-auto border-b border-line bg-surface-base px-5 py-2 lg:top-0 lg:-mx-9 lg:px-9 [scrollbar-width:none]"
     >
       {SECTIONS.map((s) => (
         <a
           key={s.id}
           href={`#${s.id}`}
           onClick={(event) => goTo(event, s.id)}
-          className="shrink-0 whitespace-nowrap px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.08em] text-ink-ghost no-underline transition-colors hover:text-ink"
+          className="gm-case shrink-0 whitespace-nowrap rounded-lg px-3 py-2 text-sm font-semibold text-ink-dim hover:bg-surface-hover no-underline transition-colors hover:text-ink"
         >
           {s.label}
         </a>
@@ -392,15 +390,15 @@ function AskAboutRace({ race }: { race: RaceDetail }) {
   return (
     <Panel as="section" className="p-[22px]" id="ask">
       <SectionHeading>Ask About This Race</SectionHeading>
-      <div className="flex flex-col gap-px bg-line-faint">
+      <div className="flex flex-col gap-2">
         {prompts.map((prompt) => (
-          <Link
+          <AskLink
             key={prompt}
-            href={askHref(prompt)}
-            className="bg-surface-inset px-4 py-3.5 text-sm text-ink-muted no-underline transition-colors hover:bg-surface-hover hover:text-ink"
+            question={prompt}
+            className="rounded-[10px] border border-line-strong bg-surface-inset px-4 py-3 text-sm text-ink-muted no-underline transition-colors hover:border-link hover:text-ink"
           >
             {prompt}
-          </Link>
+          </AskLink>
         ))}
       </div>
     </Panel>
@@ -477,13 +475,13 @@ function ReportSection({
           {(report) => (
             <div>
               <div className="mb-4 text-sm text-ink-ghost">
-                {report.trigger === "automatic" ? "AUTO-GENERATED" : "ON REQUEST"} ·{" "}
+                {report.trigger === "automatic" ? "Auto-generated" : "On request"} ·{" "}
                 {report.model} · {formatTimestamp(report.generated_at)}
               </div>
               <div className="flex flex-col gap-5">
                 {report.sections.slice(0, 2).map((section) => (
                   <div key={section.heading}>
-                    <div className="gm-label mb-2">{section.heading}</div>
+                    <h3 className="gm-case gm-heading m-0 mb-1 text-base">{section.heading}</h3>
                     <p className="m-0 whitespace-pre-line text-base leading-[1.7] text-ink-muted text-pretty">
                       {section.body}
                     </p>
@@ -492,7 +490,7 @@ function ReportSection({
               </div>
               <div className="mt-6">
                 <Link href={`/reports/${report.id}`}>
-                  <Button variant="quiet">READ FULL REPORT</Button>
+                  <Button variant="quiet" className="gm-case">READ FULL REPORT</Button>
                 </Link>
               </div>
             </div>
@@ -500,19 +498,12 @@ function ReportSection({
         </AsyncBoundary>
       )}
 
-      <LoadingPit
-        active={(reportJob.isActive || reportJob.isFailed) && !dismissed}
-        stage={reportJob.stage}
-        stageIndex={reportJob.stageIndex}
-        elapsedSeconds={reportJob.elapsedSeconds}
-        failed={reportJob.isFailed}
-        overdue={reportJob.isOverdue}
-        error={reportJob.error}
-        log={reportJob.log}
+      <JobPit
+        job={reportJob}
+        hidden={dismissed}
         onRetry={onGenerate}
-        onDismiss={() =>
-          reportJob.isFailed ? setReportJobId(null) : setDismissed(true)
-        }
+        onHide={() => setDismissed(true)}
+        onClear={() => setReportJobId(null)}
       />
     </Panel>
   );

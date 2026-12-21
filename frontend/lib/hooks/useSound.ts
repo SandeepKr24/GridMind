@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useRef, useSyncExternalStore } from "react";
+import { useMediaQuery } from "@/lib/hooks/useMediaQuery";
 
 const STORAGE_KEY = "gm.sound";
 
@@ -105,36 +106,14 @@ export function useSound() {
     [beep]
   );
 
-  return { enabled, toggle, beep, beepForStage };
-}
-
-/* ---------- Reduced motion ---------- */
-
-const MOTION_QUERY = "(prefers-reduced-motion: reduce)";
-
-function subscribeMotion(onChange: () => void): () => void {
-  const query = window.matchMedia(MOTION_QUERY);
-  query.addEventListener("change", onChange);
-  return () => query.removeEventListener("change", onChange);
-}
-
-function getMotionSnapshot(): boolean {
-  return window.matchMedia(MOTION_QUERY).matches;
+  return { enabled, toggle, beepForStage };
 }
 
 /**
- * On the server we cannot know the preference. Assuming "not reduced" matches
- * the CSS fallback, and the global reduced-motion media query in globals.css
- * still suppresses animation for those users regardless of what JS thinks.
+ * On the server we cannot know the preference. "Not reduced" matches the CSS
+ * fallback, and the reduced-motion media query in globals.css still suppresses
+ * animation for those users regardless of what JS thinks.
  */
-function getMotionServerSnapshot(): boolean {
-  return false;
-}
-
 export function useReducedMotion(): boolean {
-  return useSyncExternalStore(
-    subscribeMotion,
-    getMotionSnapshot,
-    getMotionServerSnapshot
-  );
+  return useMediaQuery("(prefers-reduced-motion: reduce)");
 }

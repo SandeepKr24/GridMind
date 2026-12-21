@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, type KeyboardEvent } from "react";
 import { JOB_STAGES, STAGE_LABELS, type JobStage } from "@/lib/api/types";
+import { formatClock } from "@/lib/format";
+import type { JobProgress } from "@/lib/hooks/useIngestionJob";
 import { useSettings } from "@/components/SettingsProvider";
 import { Button } from "@/components/ui/primitives";
 
@@ -29,17 +31,8 @@ export interface LoadingPitProps {
   overdue?: boolean;
   error?: string | null;
   log?: { at: string; text: string }[];
-  /** Headline override. Defaults to the current stage's message. */
-  message?: string;
   onRetry?: () => void;
   onDismiss?: () => void;
-  dismissLabel?: string;
-}
-
-function formatElapsed(seconds: number): string {
-  const m = Math.floor(seconds / 60);
-  const s = Math.floor(seconds % 60);
-  return `${m < 10 ? "0" : ""}${m}:${s < 10 ? "0" : ""}${s}`;
 }
 
 export function LoadingPit({
@@ -51,10 +44,8 @@ export function LoadingPit({
   overdue = false,
   error,
   log = [],
-  message,
   onRetry,
   onDismiss,
-  dismissLabel = "RUN IN BACKGROUND",
 }: LoadingPitProps) {
   const { soundEnabled, beepForStage, reducedMotion } = useSettings();
   const lastBeepedStage = useRef<number>(-1);
@@ -125,7 +116,7 @@ export function LoadingPit({
     ? "JOB FAILED"
     : overdue
       ? "TAKING LONGER THAN EXPECTED"
-      : message ?? `${STAGE_LABELS[stage]}...`;
+      : `${STAGE_LABELS[stage]}...`;
 
   const subline = failed
     ? error ?? "The timing data for that session could not be retrieved."
@@ -146,7 +137,7 @@ export function LoadingPit({
         ref={dialogRef}
         tabIndex={-1}
         onKeyDown={handleKeyDown}
-        className="relative w-full max-w-[660px] overflow-hidden border border-line bg-[#0C0E11] focus:outline-none"
+        className="relative w-full max-w-[660px] overflow-hidden rounded-2xl border border-line-strong bg-surface-raised focus:outline-none"
       >
         {!reducedMotion && !failed ? (
           <div
@@ -156,11 +147,11 @@ export function LoadingPit({
         ) : null}
 
         <div className="flex flex-wrap items-baseline justify-between gap-3 px-[clamp(20px,4vw,34px)] pb-2.5 pt-[26px]">
-          <div className="font-display text-lg font-semibold uppercase tracking-[0.2em] text-ink">
+          <div className="font-display text-lg font-semibold text-ink">
             Loading Pit
           </div>
           <div className="font-mono text-sm text-ink-faint">
-            T+{formatElapsed(elapsedSeconds)}
+            T+{formatClock(elapsedSeconds)}
           </div>
         </div>
 
@@ -180,41 +171,41 @@ export function LoadingPit({
 
         <div className="px-[clamp(20px,4vw,34px)] pb-5 text-center">
           <div
-            className={`font-display text-[clamp(20px,3.5vw,26px)] font-semibold uppercase tracking-[0.08em] ${
+            className={`font-display text-[clamp(20px,3.5vw,26px)] font-semibold ${
               failed || overdue ? "text-status-pending" : "text-ink"
             }`}
           >
-            {headline}
+            <span className="gm-case">{headline}</span>
           </div>
-          <div className="mt-2 text-sm text-ink-ghost">
+          <div className="mt-2 text-sm text-ink-dim">
             {subline}
           </div>
         </div>
 
         {log.length > 0 ? (
-          <div className="mx-[clamp(20px,4vw,34px)] flex max-h-[132px] flex-col gap-1.5 overflow-y-auto border-t border-line-faint py-3.5">
+          <div className="mx-[clamp(20px,4vw,34px)] flex max-h-[132px] flex-col gap-1.5 overflow-y-auto border-t border-line-subtle py-3.5">
             {log.map((line, i) => (
               <div key={`${line.at}-${i}`} className="flex gap-3 font-mono text-xs">
-                <span className="text-[#4A5058]">{line.at}</span>
+                <span className="text-ink-ghost">{line.at}</span>
                 <span className="text-ink-muted">{line.text}</span>
               </div>
             ))}
           </div>
         ) : null}
 
-        <div className="flex flex-wrap justify-end gap-2.5 border-t border-line-faint px-[clamp(20px,4vw,34px)] pb-6 pt-4">
+        <div className="flex flex-wrap justify-end gap-2.5 border-t border-line-subtle px-[clamp(20px,4vw,34px)] pb-6 pt-4">
           {failed && onRetry ? (
             <button
               type="button"
               onClick={onRetry}
-              className="bg-accent px-5 py-2.5 text-sm font-semibold uppercase tracking-[0.08em] text-white hover:bg-accent-bright"
+              className="gm-case rounded-[10px] bg-accent px-5 py-2.5 text-sm font-bold text-accent-ink hover:bg-accent-bright"
             >
               RETRY JOB
             </button>
           ) : null}
           {onDismiss ? (
-            <Button variant="quiet" onClick={onDismiss}>
-              {failed ? "DISMISS" : dismissLabel}
+            <Button variant="quiet" className="gm-case" onClick={onDismiss}>
+              {failed ? "DISMISS" : "RUN IN BACKGROUND"}
             </Button>
           ) : null}
         </div>
@@ -224,7 +215,7 @@ export function LoadingPit({
         Screen readers get the stage as text. With waits over a minute, a silent
         region is an accessibility failure rather than a missing nicety.
       */}
-      <div aria-live="polite" className="gm-sr-only">
+      <div aria-live="polite" className="sr-only">
         {failed
           ? `Loading failed. ${error ?? ""}`
           : overdue
@@ -232,6 +223,38 @@ export function LoadingPit({
             : STAGE_LABELS[stage]}
       </div>
     </div>
+  );
+}
+
+/** The Loading Pit for a polled job: open while it runs or has failed, unless hidden. */
+export function JobPit({
+  job,
+  hidden,
+  onRetry,
+  onHide,
+  onClear,
+}: {
+  job: JobProgress;
+  hidden: boolean;
+  onRetry: () => void;
+  /** The job runs on in the background. */
+  onHide: () => void;
+  /** Forget a failed job. */
+  onClear: () => void;
+}) {
+  return (
+    <LoadingPit
+      active={(job.isActive || job.isFailed) && !hidden}
+      stage={job.stage}
+      stageIndex={job.stageIndex}
+      elapsedSeconds={job.elapsedSeconds}
+      failed={job.isFailed}
+      overdue={job.isOverdue}
+      error={job.error}
+      log={job.log}
+      onRetry={onRetry}
+      onDismiss={job.isFailed ? onClear : onHide}
+    />
   );
 }
 
@@ -261,7 +284,7 @@ function Light({
         style={{
           width: "clamp(38px,9vw,56px)",
           height: "clamp(38px,9vw,56px)",
-          borderColor: lit ? colour : "#23272D",
+          borderColor: lit ? colour : "#34384C",
           boxShadow: lit ? "0 0 22px rgba(232,17,45,.35)" : undefined,
         }}
       >
@@ -269,7 +292,7 @@ function Light({
           className={`h-[56%] w-[56%] rounded-full ${
             active && !done && !reducedMotion && !failed ? "animate-pulse" : ""
           }`}
-          style={{ background: lit ? colour : "#181B20" }}
+          style={{ background: lit ? colour : "#222534" }}
         />
       </div>
       <div className="font-mono text-xs text-ink-trace">

@@ -26,7 +26,7 @@ export default function RacesPage() {
   return (
     <div className="flex flex-col gap-5">
       <header className="animate-fade">
-        <h1 className="m-0 font-display text-[clamp(30px,4.5vw,44px)] font-bold uppercase leading-none">
+        <h1 className="m-0 gm-title text-[clamp(30px,4.5vw,44px)]">
           {season} Calendar
         </h1>
         <p className="mb-0 mt-1.5 text-sm text-ink-dim">
@@ -35,7 +35,7 @@ export default function RacesPage() {
         </p>
       </header>
 
-      <div className="flex flex-wrap gap-5 gm-label">
+      <div className="gm-label flex flex-wrap gap-x-5 gap-y-2">
         <LegendItem state="ingested" note="Opens instantly" />
         <LegendItem state="available" note="Fetches on open · ~30-120s" />
         <LegendItem state="upcoming" note="Not yet raced" />
@@ -49,7 +49,7 @@ export default function RacesPage() {
               body={`The backend returned no rounds for ${season}. It may not have calendar data for this season yet.`}
             />
           ) : (
-            <div className="grid grid-cols-[repeat(auto-fill,minmax(min(280px,100%),1fr))] gap-px border border-line bg-line">
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(min(280px,100%),1fr))] gap-3">
               {rounds.map((round) => (
                 <RaceCard key={`${round.season}-${round.round}`} round={round} />
               ))}
@@ -65,7 +65,7 @@ function LegendItem({ state, note }: { state: IngestionState; note: string }) {
   return (
     <div className="flex items-center gap-2">
       <IngestionBadge state={state} />
-      <span className="text-ink-trace">{note}</span>
+      <span className="text-ink-dim">{note}</span>
     </div>
   );
 }
@@ -87,15 +87,15 @@ function RaceCard({ round }: { round: CalendarRound }) {
     <>
       <span
         aria-hidden="true"
-        className={`absolute bottom-0 left-0 top-0 w-[3px] ${accent[round.state]}`}
+        className={`absolute inset-x-0 top-0 h-[3px] ${accent[round.state]}`}
       />
       <div className="mb-3 flex items-start justify-between gap-3">
         <div className="gm-label">
-          ROUND {round.round}
+          Round {round.round}
         </div>
         <IngestionBadge state={round.state} />
       </div>
-      <div className="font-display text-xl font-semibold uppercase leading-[1.1] tracking-[0.02em]">
+      <div className="font-display text-xl font-semibold leading-[1.1]">
         {round.event_name}
       </div>
       <div className="mt-1 text-sm text-ink-faint">{round.circuit_name}</div>
@@ -108,7 +108,7 @@ function RaceCard({ round }: { round: CalendarRound }) {
 
   if (round.state === "upcoming") {
     return (
-      <div className="relative animate-rise bg-surface-raised p-5 opacity-60">
+      <div className="relative animate-rise overflow-hidden rounded-xl bg-surface-raised p-5 opacity-70">
         {body}
       </div>
     );
@@ -117,7 +117,7 @@ function RaceCard({ round }: { round: CalendarRound }) {
   return (
     <Link
       href={`/races/${round.season}-${round.round}`}
-      className="relative animate-rise bg-surface-raised p-5 no-underline transition-colors hover:bg-surface-hover"
+      className="relative animate-rise overflow-hidden rounded-xl bg-surface-raised p-5 no-underline transition-colors hover:bg-surface-hover"
     >
       {body}
     </Link>
@@ -126,9 +126,9 @@ function RaceCard({ round }: { round: CalendarRound }) {
 
 function CalendarSkeleton() {
   return (
-    <div className="grid grid-cols-[repeat(auto-fill,minmax(min(280px,100%),1fr))] gap-px border border-line bg-line">
+    <div className="grid grid-cols-[repeat(auto-fill,minmax(min(280px,100%),1fr))] gap-3">
       {[0, 1, 2, 3, 4, 5].map((i) => (
-        <Panel key={i} className="border-0 p-5">
+        <Panel key={i} className="p-5">
           <SkeletonRows count={3} />
         </Panel>
       ))}

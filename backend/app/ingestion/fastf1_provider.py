@@ -1,4 +1,4 @@
-"""FastF1 implementation of `TimingProvider`.
+"""Timing data from FastF1: season calendars and whole sessions.
 
 FastF1 is synchronous, pandas-based and slow on a cold cache, so everything
 here blocks. The job runner calls it in a worker thread; nothing in this module

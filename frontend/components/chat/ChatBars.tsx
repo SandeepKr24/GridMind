@@ -12,17 +12,17 @@ export function ChatBars({ series }: { series: BarSeries }) {
 
   return (
     <figure className="m-0 mt-4">
-      <figcaption className="gm-label mb-2.5">
+      <figcaption className="gm-case gm-label mb-2.5">
         {series.valueColumn} by {series.labelColumn}
       </figcaption>
       <div className="flex flex-col gap-1.5">
         {series.points.map((point, i) => {
           const width = (Math.abs(point.value) / max) * (hasNegative ? 50 : 100);
           const negative = point.value < 0;
-          const colour = negative ? "#FF6A6A" : i === 0 ? "#E8112D" : "#3A4049";
+          const colour = negative ? "#FF8A6B" : i === 0 ? "#8B97FF" : "#5F67A3";
           return (
             <div key={`${point.label}-${i}`} className="flex items-center gap-3">
-              <div className="w-[88px] shrink-0 truncate font-mono text-xs text-ink-muted">
+              <div className="w-[104px] shrink-0 truncate font-mono text-xs text-ink-muted">
                 {point.label}
               </div>
               <div className="relative h-3 flex-1">

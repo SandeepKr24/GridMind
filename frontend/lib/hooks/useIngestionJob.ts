@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { getJob, isJobFinished, didJobSucceed } from "@/lib/api/jobs";
 import { ApiError } from "@/lib/api/client";
+import { formatClock } from "@/lib/format";
 import {
   JOB_STAGES,
   STAGE_LABELS,
@@ -45,12 +46,6 @@ export interface JobProgress {
   error: string | null;
   /** Stage transitions, newest last — rendered as the Loading Pit log. */
   log: { at: string; text: string }[];
-}
-
-function formatStamp(seconds: number): string {
-  const m = Math.floor(seconds / 60);
-  const s = Math.floor(seconds % 60);
-  return `${m < 10 ? "0" : ""}${m}:${s < 10 ? "0" : ""}${s}`;
 }
 
 interface JobState {
@@ -113,7 +108,7 @@ export function useIngestionJob(
       ...prev,
       log: [
         ...prev.log,
-        { at: formatStamp((Date.now() - startedAt) / 1000), text },
+        { at: formatClock((Date.now() - startedAt) / 1000), text },
       ].slice(-40),
     });
 
@@ -173,20 +168,16 @@ export function useIngestionJob(
   const stage: JobStage = state.job?.stage ?? "resolving";
   const stageIndex = Math.max(0, JOB_STAGES.indexOf(stage));
   const isFailed = state.job?.status === "failed";
-
-  const finished = state.job !== null && isJobFinished(state.job);
+  const isActive = Boolean(jobId) && !(state.job && isJobFinished(state.job));
 
   return {
     job: state.job,
     stage,
     stageIndex,
     elapsedSeconds: state.elapsedSeconds,
-    isActive: Boolean(jobId) && !finished,
+    isActive,
     isFailed,
-    isOverdue:
-      Boolean(jobId) &&
-      !finished &&
-      state.elapsedSeconds > OVERDUE_AFTER_SECONDS,
+    isOverdue: isActive && state.elapsedSeconds > OVERDUE_AFTER_SECONDS,
     error: isFailed
       ? state.job?.error_message ?? "The ingestion job failed."
       : state.error,

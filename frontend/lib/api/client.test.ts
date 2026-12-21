@@ -69,22 +69,20 @@ describe("request", () => {
     fetchMock.mockRejectedValue(new TypeError("Failed to fetch"));
     const err = await captureError(request("/api/x"));
     expect(err.kind).toBe("network");
-    expect(err.isTransient).toBe(true);
   });
 
   it.each([
-    [404, "not_found", false],
-    [409, "conflict", false],
-    [500, "server", true],
-    [503, "server", true],
-    [400, "client", false],
-  ] as const)("classifies HTTP %i as %s", async (status, kind, transient) => {
+    [404, "not_found"],
+    [409, "conflict"],
+    [500, "server"],
+    [503, "server"],
+    [400, "client"],
+  ] as const)("classifies HTTP %i as %s", async (status, kind) => {
     fetchMock.mockResolvedValue(jsonResponse(status, { detail: "nope" }));
     const err = await captureError(request("/api/x"));
     expect(err.kind).toBe(kind);
     expect(err.status).toBe(status);
     expect(err.message).toBe("nope");
-    expect(err.isTransient).toBe(transient);
   });
 
   it("reads Retry-After on 429", async () => {

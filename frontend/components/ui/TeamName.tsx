@@ -14,7 +14,7 @@ export function TeamName({ name, className = "" }: { name: string; className?: s
   );
 }
 
-export function TeamMark({ name }: { name: string }) {
+function TeamMark({ name }: { name: string }) {
   const key = teamKey(name);
   const logo = teamLogoSrc(key);
   if (logo) {

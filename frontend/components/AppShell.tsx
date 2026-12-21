@@ -6,22 +6,40 @@ import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useSettings } from "@/components/SettingsProvider";
 import { SiteFooter } from "@/components/SiteFooter";
-import { QuickIsland } from "@/components/QuickIsland";
+import { FORZA_HELPER_URL, QuickIsland } from "@/components/QuickIsland";
 import { BackendWakeNotice } from "@/components/BackendWakeNotice";
+import { RoundList } from "@/components/RoundList";
+import { AnalystProvider } from "@/components/chat/AnalystProvider";
+import { AnalystDock } from "@/components/chat/AnalystPanel";
+import { DOCK_QUERY, RAIL_QUERY, useMediaQuery } from "@/lib/hooks/useMediaQuery";
 import { usePublishedHeight } from "@/lib/hooks/usePublishedHeight";
 import { startSmoothScroll } from "@/lib/smoothScroll";
 import { availableSeasons } from "@/lib/hooks/useSeason";
 
+/** `railOnly` links have no room in the phone tab bar; there the quick-links island has them. */
 const NAV = [
-  { href: "/", label: "Dashboard" },
-  { href: "/races", label: "Races" },
-  { href: "/chat", label: "Analyst" },
+  { href: "/", label: "Dashboard", railOnly: false },
+  { href: "/races", label: "Races", railOnly: false },
+  { href: "/chat", label: "Analyst", railOnly: false },
+  { href: "/drivers", label: "Drivers", railOnly: true },
+  { href: "/teams", label: "Teams", railOnly: true },
 ] as const;
 
+/**
+ * The workspace: rounds on the left, the page in the middle, the analyst on the
+ * right. The page is what scrolls; the two sides stay put.
+ *
+ * Below `lg` the rail becomes a top bar plus a tab bar at the bottom. It is one
+ * header in the markup either way, so each control exists once. Below `dock`
+ * the analyst is only the /chat page.
+ */
 export function AppShell({ children }: { children: ReactNode }) {
   const { soundEnabled, toggleSound, reducedMotion, season, setSeason } = useSettings();
   const pathname = usePathname();
   const headerRef = useRef<HTMLElement>(null);
+  const hasRail = useMediaQuery(RAIL_QUERY);
+  const hasDockRoom = useMediaQuery(DOCK_QUERY);
+  const onChatPage = pathname.startsWith("/chat");
 
   usePublishedHeight(headerRef, "--header-height");
 
@@ -37,32 +55,30 @@ export function AppShell({ children }: { children: ReactNode }) {
     href === "/" ? pathname === "/" : pathname.startsWith(href);
 
   return (
-    <div className="relative min-h-screen bg-surface-base">
-      {!reducedMotion ? (
-        <div
-          aria-hidden="true"
-          className="pointer-events-none fixed inset-0 z-[1] animate-drift opacity-[0.35]"
-          style={{
-            backgroundImage:
-              "repeating-linear-gradient(180deg,rgba(255,255,255,.028) 0px,rgba(255,255,255,.028) 1px,transparent 1px,transparent 4px)",
-          }}
-        />
-      ) : null}
-
-      <header ref={headerRef} className="sticky top-0 z-40 border-b border-line bg-surface-base/[0.92] backdrop-blur-[10px]">
-        <div className="mx-auto flex min-h-[60px] max-w-[1400px] flex-wrap items-center gap-[22px] px-5">
-          <Link href="/" className="mr-1 flex items-center gap-2.5 no-underline">
+    <AnalystProvider>
+      <div
+        className={`relative min-h-screen bg-surface-base pb-[calc(56px+env(safe-area-inset-bottom,0px))] lg:pb-0 lg:pl-[256px] ${
+          onChatPage ? "" : "dock:pr-[372px]"
+        }`}
+      >
+        {/* No filter or transform here: the tab bar inside is fixed to the screen. */}
+        <header
+          ref={headerRef}
+          className="gm-rail sticky top-0 z-40 flex flex-wrap items-center gap-x-3 gap-y-1 bg-rail px-4 py-2.5 text-white lg:fixed lg:inset-y-0 lg:left-0 lg:w-[256px] lg:flex-col lg:flex-nowrap lg:items-stretch lg:gap-0 lg:p-0"
+        >
+          <Link href="/" className="mr-auto flex items-center gap-2.5 text-white no-underline lg:mr-0 lg:px-5 lg:pb-3 lg:pt-5">
             {/* The start-lights icon, served from app/icon.svg. Decorative: the wordmark names the link. */}
             <Image src="/icon.svg" alt="" width={32} height={32} unoptimized priority />
-            <div className="font-display text-2xl font-bold uppercase tracking-[0.1em] text-ink">
-              Gridmind
-            </div>
-            <div className="hidden rounded-sm border border-line-strong px-[5px] py-0.5 text-xs font-semibold uppercase tracking-[0.08em] text-ink-ghost sm:block">
-              AI RACE ANALYST
-            </div>
+            <span className="max-[359px]:sr-only">
+              <span className="block font-display text-xl font-extrabold leading-tight tracking-[-0.03em]">GridMind</span>
+              <span className="hidden text-xs text-rail-ink lg:block">AI race analyst</span>
+            </span>
           </Link>
 
-          <nav className="flex min-w-[200px] flex-1 flex-wrap gap-0.5">
+          <nav
+            aria-label="Main"
+            className="fixed inset-x-0 bottom-0 grid grid-cols-3 bg-rail pb-[env(safe-area-inset-bottom,0px)] lg:static lg:flex lg:flex-col lg:gap-0.5 lg:px-2.5 lg:pb-3"
+          >
             {NAV.map((item) => {
               const active = isActive(item.href);
               return (
@@ -70,10 +86,12 @@ export function AppShell({ children }: { children: ReactNode }) {
                   key={item.href}
                   href={item.href}
                   aria-current={active ? "page" : undefined}
-                  className={`relative px-3.5 py-2.5 font-display text-base font-semibold uppercase tracking-[0.08em] no-underline ${
+                  className={`min-h-[56px] items-center justify-center font-semibold no-underline transition-colors lg:min-h-[36px] lg:justify-start lg:rounded-lg lg:px-3 ${
+                    item.railOnly ? "hidden lg:flex" : "flex"
+                  } ${
                     active
-                      ? "border-b-2 border-accent bg-surface-hover text-ink"
-                      : "text-ink hover:bg-surface-hover"
+                      ? "bg-white text-[#11143A] lg:bg-rail-deep lg:text-white"
+                      : "text-white hover:bg-rail-hover"
                   }`}
                 >
                   {item.label}
@@ -82,13 +100,13 @@ export function AppShell({ children }: { children: ReactNode }) {
             })}
           </nav>
 
-          <div className="flex items-center gap-2.5">
-            <label className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.08em] text-ink-ghost">
-              <span>SEASON</span>
+          <div className="flex items-center gap-2 lg:justify-between lg:border-t lg:border-rail-hover lg:px-5 lg:py-3">
+            <label className="flex items-center gap-2 text-sm text-rail-ink">
+              <span className="max-lg:sr-only">Season</span>
               <select
                 value={season}
                 onChange={(e) => setSeason(Number(e.target.value))}
-                className="rounded-sm border border-line-strong bg-surface-inset px-2 py-1.5 font-mono text-sm text-ink-muted hover:text-ink"
+                className="min-h-[36px] rounded-md bg-rail-deep px-2 font-mono text-sm font-semibold text-white"
               >
                 {availableSeasons().map((year) => (
                   <option key={year} value={year}>
@@ -101,22 +119,48 @@ export function AppShell({ children }: { children: ReactNode }) {
               type="button"
               onClick={toggleSound}
               aria-pressed={soundEnabled}
-              className="rounded-sm border border-line-strong bg-surface-inset px-2.5 py-1.5 text-xs font-semibold uppercase tracking-[0.08em] text-ink-muted hover:text-ink"
+              className="gm-case min-h-[36px] rounded-md bg-rail-deep px-2.5 text-sm font-semibold text-white hover:bg-rail-hover"
             >
               SOUND {soundEnabled ? "ON" : "OFF"}
             </button>
           </div>
-        </div>
-      </header>
 
-      {/* md:pr-[76px] keeps text clear of the quick-links island (48px, 12px from the edge). */}
-      <main className="relative z-[2] mx-auto max-w-[1400px] px-5 pb-20 pt-7 md:pr-[76px]" key={wakeKey}>
-        {children}
-      </main>
+          {hasRail ? (
+            <>
+              <RoundList key={wakeKey} season={season} />
+              <a
+                href={FORZA_HELPER_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Forza Helper (opens in a new tab)"
+                className="flex items-center gap-2.5 border-t border-rail-hover px-5 py-3 text-sm font-semibold text-white no-underline hover:bg-rail-hover"
+              >
+                <Image src="/forzahelper.png" alt="" width={20} height={20} unoptimized className="h-5 w-5 rounded" />
+                Forza Helper
+              </a>
+            </>
+          ) : null}
+        </header>
 
-      <SiteFooter />
+        {/* md:max-lg:pr-[76px] keeps text clear of the quick-links island (48px, 12px from the edge). */}
+        <main className="mx-auto max-w-[1160px] px-5 pb-20 pt-7 md:max-lg:pr-[76px] lg:px-9 lg:pt-9" key={wakeKey}>
+          {children}
+        </main>
+
+        <SiteFooter />
+
+        {onChatPage ? null : (
+          <aside
+            aria-label="Race analyst"
+            className="fixed inset-y-0 right-0 z-30 hidden w-[372px] flex-col border-l border-line bg-surface-raised dock:flex"
+          >
+            {hasDockRoom ? <AnalystDock /> : null}
+          </aside>
+        )}
+      </div>
+
       <QuickIsland />
       <BackendWakeNotice onWake={handleWake} />
-    </div>
+    </AnalystProvider>
   );
 }

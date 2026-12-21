@@ -40,16 +40,6 @@ export class ApiError extends Error {
     this.status = status;
     this.retryAfterSeconds = retryAfterSeconds;
   }
-
-  /** True when retrying the same request might succeed without user changes. */
-  get isTransient(): boolean {
-    return (
-      this.kind === "network" ||
-      this.kind === "timeout" ||
-      this.kind === "rate_limited" ||
-      this.kind === "server"
-    );
-  }
 }
 
 const DEFAULT_TIMEOUT_MS = 20_000;

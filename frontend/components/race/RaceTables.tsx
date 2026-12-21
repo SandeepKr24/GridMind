@@ -29,7 +29,7 @@ export function ClassificationTable({ rows }: { rows: ClassificationRow[] }) {
                 <th
                   key={h}
                   scope="col"
-                  className="gm-label whitespace-nowrap pb-3 pr-4 font-normal"
+                  className="gm-case gm-label whitespace-nowrap pb-3 pr-4 font-normal"
                 >
                   {h}
                 </th>
@@ -44,10 +44,10 @@ export function ClassificationTable({ rows }: { rows: ClassificationRow[] }) {
               className="animate-rise border-t border-line-subtle"
               style={{ animationDelay: `${i * 35}ms` }}
             >
-              <td className="py-2.5 pr-4 font-display text-lg font-bold text-accent">
+              <td className="py-2.5 pr-4 font-mono text-base font-bold text-ink">
                 {row.position}
               </td>
-              <td className="py-2.5 pr-4 font-display text-base font-semibold uppercase tracking-[0.03em]">
+              <td className="py-2.5 pr-4 font-display text-base font-semibold">
                 {row.driver_name}
               </td>
               <td className="whitespace-nowrap py-2.5 pr-4 text-sm text-ink-faint">
@@ -63,7 +63,8 @@ export function ClassificationTable({ rows }: { rows: ClassificationRow[] }) {
                 {row.pit_stop_count ?? "-"}
               </td>
               <td className="py-2.5 pr-4 font-mono text-sm text-ink-muted">
-                {row.gap_to_leader ?? (row.position === 1 ? "WINNER" : "-")}
+                {row.gap_to_leader ??
+                  (row.position === 1 ? <span className="gm-case">WINNER</span> : "-")}
               </td>
               <td className="py-2.5 pr-4 font-mono text-sm text-ink">{row.points}</td>
             </tr>
@@ -102,7 +103,7 @@ export function PitStopTable({
       data-lenis-prevent
       className={`gm-scroll-box overflow-auto overscroll-contain ${className}`}
     >
-      <table className="w-full min-w-[380px] border-collapse">
+      <table className="w-full min-w-[280px] border-collapse">
         <thead>
           <tr className="text-left">
             {["DRIVER", "LAP", "DURATION"].map((h) => (
@@ -110,7 +111,7 @@ export function PitStopTable({
               <th
                 key={h}
                 scope="col"
-                className="gm-label sticky top-0 z-10 bg-surface-raised pb-3 pr-4 font-normal"
+                className="gm-case gm-label sticky top-0 z-10 bg-surface-raised pb-3 pr-4 font-normal"
               >
                 {h}
               </th>
@@ -123,7 +124,7 @@ export function PitStopTable({
               key={`${stop.driver_code}-${stop.lap}-${i}`}
               className="border-t border-line-subtle"
             >
-              <td className="py-2.5 pr-4 font-display text-base font-semibold uppercase">
+              <td className="py-2.5 pr-4 font-display text-base font-semibold">
                 {stop.driver_name}
               </td>
               <td className="py-2.5 pr-4 font-mono text-sm text-ink-muted">
@@ -140,10 +141,6 @@ export function PitStopTable({
   );
 }
 
-/**
- * Race control messages, verbatim from the timing feed. These are facts from the
- * stewards, so they are shown as received rather than paraphrased.
- */
 type LapFilter =
   | { kind: "all" }
   | { kind: "lap"; lap: number }
@@ -164,6 +161,10 @@ function plural(count: number, word: string): string {
   return `${count} ${word}${count === 1 ? "" : "s"}`;
 }
 
+/**
+ * Race control messages, verbatim from the timing feed. These are facts from the
+ * stewards, so they are shown as received rather than paraphrased.
+ */
 export function RaceControlList({ events }: { events: RaceControlEvent[] }) {
   const [lapText, setLapText] = useState("");
   const inputId = useId();
@@ -211,13 +212,13 @@ export function RaceControlList({ events }: { events: RaceControlEvent[] }) {
           value={lapText}
           onChange={(event) => setLapText(event.target.value)}
           placeholder="All"
-          className="w-24 border border-line-strong bg-surface-inset px-3 py-1.5 font-mono text-sm text-ink [color-scheme:dark] placeholder:text-ink-trace"
+          className="w-24 rounded-lg border border-line-strong bg-surface-inset px-3 py-1.5 font-mono text-sm text-ink [color-scheme:dark] placeholder:text-ink-trace"
         />
         {lapText !== "" ? (
           <button
             type="button"
             onClick={() => setLapText("")}
-            className="text-xs font-semibold uppercase tracking-[0.08em] text-ink-ghost transition-colors hover:text-ink"
+            className="text-xs font-semibold text-ink-ghost transition-colors hover:text-ink"
           >
             Show all
           </button>
@@ -237,21 +238,21 @@ export function RaceControlList({ events }: { events: RaceControlEvent[] }) {
         className="gm-scroll-box max-h-[min(480px,60vh)] overflow-y-auto overscroll-contain"
       >
         {shown.length === 0 ? (
-          <p className="m-0 bg-surface-inset px-4 py-6 text-center text-sm text-ink-ghost">
+          <p className="m-0 rounded-lg bg-surface-inset px-4 py-6 text-center text-sm text-ink-ghost">
             {filter.kind === "lap"
               ? `No race control messages on lap ${filter.lap}.`
               : "No messages to show."}
           </p>
         ) : (
-          <ol className="m-0 flex list-none flex-col gap-px bg-line-faint p-0">
+          <ol className="m-0 list-none p-0">
             {shown.map((event, i) => (
-              <li key={i} className="bg-surface-inset px-4 py-3">
+              <li key={i} className="border-t border-line-subtle py-3 pr-3">
                 <div className="flex items-baseline gap-3">
-                  <span className="shrink-0 font-mono text-xs text-accent">
+                  <span className="shrink-0 font-mono text-sm font-semibold text-ink">
                     {event.lap === null ? "-" : `L${event.lap}`}
                   </span>
                   <div className="min-w-0">
-                    <div className="font-display text-sm uppercase tracking-[0.1em] text-ink-dim">
+                    <div className="gm-case text-sm text-ink-dim">
                       {event.event_type}
                     </div>
                     <p className="m-0 mt-1 text-sm leading-relaxed text-ink-muted text-pretty">

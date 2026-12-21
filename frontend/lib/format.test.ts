@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatTimestamp } from "./format";
+import { formatClock, formatDayMonth, formatTimestamp } from "./format";
 
 describe("formatTimestamp", () => {
   it("formats a backend timestamp as a readable UTC date and time", () => {
@@ -12,5 +12,19 @@ describe("formatTimestamp", () => {
 
   it("returns an unparseable value unchanged rather than 'Invalid Date'", () => {
     expect(formatTimestamp("not a date")).toBe("not a date");
+  });
+});
+
+describe("formatDayMonth", () => {
+  it("drops the year from ISO and written dates", () => {
+    expect(formatDayMonth("2026-03-05")).toBe("5 Mar");
+    expect(formatDayMonth("7 Sep 2025")).toBe("7 Sep");
+  });
+});
+
+describe("formatClock", () => {
+  it("shows minutes and seconds with two digits each", () => {
+    expect(formatClock(3.9)).toBe("00:03");
+    expect(formatClock(160)).toBe("02:40");
   });
 });

@@ -18,7 +18,7 @@ export default function DriversPage() {
         {(grid) => (
           <>
             <header className="animate-fade">
-              <h1 className="m-0 font-display text-[clamp(30px,4.5vw,44px)] font-bold uppercase leading-none">
+              <h1 className="m-0 gm-title text-[clamp(30px,4.5vw,44px)]">
                 {grid.season} Drivers
               </h1>
               <GridSource grid={grid} />

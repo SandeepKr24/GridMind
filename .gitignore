@@ -3,7 +3,6 @@
 .env.*
 !.env.example
 
-
 # The VM's API settings (deploy/api.env.example is the template).
 deploy/api.env
 
@@ -35,6 +34,7 @@ node_modules/
 .next/
 out/
 .vercel/
+*.tsbuildinfo
 
 # OS / editor
 .DS_Store
@@ -45,10 +45,11 @@ Thumbs.db
 # Neon CLI local state (project link, pulled env vars)
 .neon
 
-# Vendored agent skills.
+# Vendored agent skills and their lock file.
 .claude
+skills-lock.json
 
-# Journal
+# Personal notes
 MIGRATION_PLAN.md
 JOURNAL.md
 
@@ -56,8 +57,6 @@ JOURNAL.md
 Logo/
 audio/
 
-# Brag skill output
-brag-output/
-
-#Test results
+# Playwright output
 test-results/
+playwright-report/

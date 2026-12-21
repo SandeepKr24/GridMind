@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { ButtonHTMLAttributes, ReactNode } from "react";
 import type { IngestionState } from "@/lib/api/types";
 
 export function Panel({
@@ -14,7 +14,7 @@ export function Panel({
   id?: string;
 }) {
   return (
-    <Tag id={id} className={`min-w-0 border border-line bg-surface-raised ${className}`}>
+    <Tag id={id} className={`min-w-0 rounded-xl bg-surface-raised ${className}`}>
       {children}
     </Tag>
   );
@@ -29,14 +29,10 @@ export function SectionHeading({
 }) {
   return (
     <div className="mb-[18px] flex items-baseline justify-between gap-3">
-      <h2 className="gm-heading text-base">{children}</h2>
-      {right ? <div className="text-xs text-ink-ghost">{right}</div> : null}
+      <h2 className="gm-heading m-0 text-xl">{children}</h2>
+      {right ? <div className="text-sm text-ink-dim">{right}</div> : null}
     </div>
   );
-}
-
-export function Label({ children }: { children: ReactNode }) {
-  return <div className="gm-label">{children}</div>;
 }
 
 /**
@@ -71,10 +67,10 @@ export function IngestionBadge({ state }: { state: IngestionState }) {
   const c = config[state];
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-sm border px-[7px] py-[3px] text-xs font-semibold uppercase tracking-[0.08em] ${c.ring} ${c.text}`}
+      className={`inline-flex items-center gap-1.5 rounded-md border px-[7px] py-[3px] text-xs font-semibold ${c.ring} ${c.text}`}
     >
       <span className={`h-1.5 w-1.5 rounded-full ${c.dot}`} aria-hidden="true" />
-      {c.label}
+      <span className="gm-case">{c.label}</span>
     </span>
   );
 }
@@ -89,49 +85,31 @@ export function StatCard({
   sub: string;
 }) {
   return (
-    <div className="bg-surface-raised px-[22px] py-5">
-      <div className="gm-label mb-2">{label}</div>
-      <div className="font-display text-4xl font-bold leading-none">{value}</div>
+    <div>
+      <div className="gm-label mb-1">{label}</div>
+      <div className="gm-title font-mono text-4xl">{value}</div>
       <div className="mt-1.5 text-sm text-ink-dim">{sub}</div>
     </div>
   );
 }
 
 export function Button({
-  children,
-  onClick,
   variant = "primary",
   type = "button",
-  disabled,
+  className = "",
   ...rest
-}: {
-  children: ReactNode;
-  onClick?: () => void;
-  variant?: "primary" | "ghost" | "quiet";
-  type?: "button" | "submit";
-  disabled?: boolean;
-} & Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, "onClick" | "type">) {
+}: { variant?: "primary" | "ghost" | "quiet" } & ButtonHTMLAttributes<HTMLButtonElement>) {
   const base =
-    "font-display font-bold uppercase tracking-[0.08em] transition-colors disabled:cursor-not-allowed disabled:opacity-40";
+    "rounded-[10px] font-display font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-40";
   const styles = {
-    primary: "bg-accent text-white hover:bg-accent-bright px-[26px] py-3.5 text-base",
+    primary: "bg-accent text-accent-ink hover:bg-accent-bright px-6 py-3 text-base",
     ghost:
-      "border border-line-strong bg-transparent text-ink hover:border-ink hover:bg-surface-hover px-[26px] py-3.5 text-base",
+      "border border-line-strong bg-transparent text-ink hover:border-ink hover:bg-surface-hover px-6 py-3 text-base",
     quiet:
-      "border border-line-strong bg-transparent text-ink-muted hover:border-ink-dim hover:text-ink px-5 py-2.5 font-body text-sm font-semibold tracking-[0.06em] normal-case",
+      "border border-line-strong bg-transparent text-ink-muted hover:border-ink-dim hover:text-ink px-5 py-2.5 font-body text-sm font-semibold",
   }[variant];
 
-  return (
-    <button
-      type={type}
-      onClick={onClick}
-      disabled={disabled}
-      className={`${base} ${styles}`}
-      {...rest}
-    >
-      {children}
-    </button>
-  );
+  return <button type={type} className={`${base} ${styles} ${className}`} {...rest} />;
 }
 
 /** Circular-arrow "reload" glyph. Sized by font size; decorative only. */
@@ -160,7 +138,7 @@ export function SkeletonRows({ count = 6 }: { count?: number }) {
       {Array.from({ length: count }, (_, i) => (
         <div
           key={i}
-          className="h-3 animate-pulse-slow bg-[#171A1F]"
+          className="h-3 animate-pulse-slow rounded bg-surface-hover"
           style={{ width: `${92 - i * 7}%`, animationDelay: `${i * 120}ms` }}
         />
       ))}
@@ -178,11 +156,11 @@ export function EmptyState({
   action?: ReactNode;
 }) {
   return (
-    <div className="border border-dashed border-line-strong bg-surface-raised px-6 py-12 text-center">
-      <div className="font-display text-xl font-semibold uppercase tracking-[0.08em] text-ink-dim">
+    <div className="rounded-xl border border-dashed border-line-strong px-6 py-10 text-center">
+      <div className="font-display text-xl font-bold text-ink">
         {title}
       </div>
-      <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-ink-ghost text-pretty">
+      <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-ink-dim text-pretty">
         {body}
       </p>
       {action ? <div className="mt-6 flex justify-center">{action}</div> : null}
@@ -202,9 +180,9 @@ export function ErrorState({
   return (
     <div
       role="alert"
-      className="border border-accent/30 bg-accent/[0.04] px-6 py-10 text-center"
+      className="rounded-xl border border-accent/40 bg-accent/[0.06] px-6 py-8 text-center"
     >
-      <div className="font-display text-xl font-semibold uppercase tracking-[0.08em] text-ink">
+      <div className="gm-case font-display text-xl font-bold text-ink">
         {title}
       </div>
       <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-ink-muted text-pretty">
@@ -212,7 +190,7 @@ export function ErrorState({
       </p>
       {onRetry ? (
         <div className="mt-6 flex justify-center">
-          <Button variant="quiet" onClick={onRetry}>
+          <Button variant="quiet" className="gm-case" onClick={onRetry}>
             TRY AGAIN
           </Button>
         </div>

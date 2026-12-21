@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
 
-const FORZA_HELPER_URL = "https://forzahelper-fh6.vercel.app/";
+export const FORZA_HELPER_URL = "https://forzahelper-fh6.vercel.app/";
 
 /** Grace period before closing, so moving between the logo and a link does not flicker. */
 const CLOSE_DELAY_MS = 180;
@@ -72,7 +72,7 @@ function IslandLink({
     <>
       {item.icon}
       {/* A visible name to the left, so each icon says where it goes. */}
-      <span className="pointer-events-none absolute right-full mr-3 whitespace-nowrap rounded-sm border border-line-strong bg-surface-raised px-2.5 py-1 text-xs font-semibold uppercase tracking-[0.08em] text-ink opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
+      <span className="pointer-events-none absolute right-full mr-3 whitespace-nowrap rounded-md border border-line-strong bg-surface-raised px-2.5 py-1 text-xs font-semibold text-ink opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
         {item.label}
       </span>
     </>
@@ -104,7 +104,8 @@ function IslandLink({
 /**
  * A small panel fixed to the middle of the right edge. At rest it is only the
  * GridMind logo; hovering it, focusing it or tapping it brings out the quick
- * links, above and below the logo.
+ * links, above and below the logo. From `lg` up the rail lists the same links,
+ * so the island is only for smaller screens.
  */
 export function QuickIsland() {
   const [open, setOpen] = useState(false);
@@ -128,7 +129,6 @@ export function QuickIsland() {
       return true;
     });
   }, [cancelClose]);
-
 
   const hideSoon = useCallback(() => {
     cancelClose();
@@ -188,7 +188,7 @@ export function QuickIsland() {
   return (
     <div
       ref={rootRef}
-      className="fixed right-3 top-1/2 z-[60] -translate-y-1/2"
+      className="fixed right-3 top-1/2 z-[60] -translate-y-1/2 lg:hidden"
       // Hover is for mice; a touch is handled by the tap on the logo.
       onPointerEnter={(event) => event.pointerType === "mouse" && show()}
       onPointerLeave={(event) => event.pointerType === "mouse" && hideSoon()}

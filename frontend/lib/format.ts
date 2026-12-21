@@ -18,3 +18,15 @@ export function formatTimestamp(iso: string): string {
   const day = `${date.getUTCDate()} ${MONTHS[date.getUTCMonth()]} ${date.getUTCFullYear()}`;
   return `${day}, ${pad(date.getUTCHours())}:${pad(date.getUTCMinutes())} UTC`;
 }
+
+/** "2026-03-15" -> "15 Mar", for lists that already say which season they show. */
+export function formatDayMonth(date: string): string {
+  const [, month, day] = /^\d{4}-(\d{2})-(\d{2})/.exec(date) ?? [];
+  const name = MONTHS[Number(month) - 1];
+  return name ? `${Number(day)} ${name}` : date.replace(/\s+\d{4}$/, "");
+}
+
+/** 75.4 -> "01:15", for elapsed times. */
+export function formatClock(seconds: number): string {
+  return `${pad(Math.floor(seconds / 60))}:${pad(Math.floor(seconds % 60))}`;
+}

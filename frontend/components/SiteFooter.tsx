@@ -30,8 +30,8 @@ function ExternalLink({ href, children }: { href: string; children: React.ReactN
  */
 export function SiteFooter() {
   return (
-    <footer className="relative z-[2] border-t border-line bg-surface-base">
-      <div className="mx-auto grid max-w-[1400px] gap-8 px-5 py-10 md:grid-cols-[2fr_1fr_1fr] md:pr-[76px]">
+    <footer className="border-t border-line">
+      <div className="mx-auto grid max-w-[1160px] gap-8 px-5 py-10 md:grid-cols-[2fr_1fr_1fr] md:max-lg:pr-[76px] lg:px-9">
         <section aria-labelledby="footer-about">
           <h2 id="footer-about" className="gm-label m-0 mb-3">
             About
@@ -80,7 +80,7 @@ export function SiteFooter() {
       </div>
 
       <div className="border-t border-line-subtle">
-        <div className="mx-auto flex max-w-[1400px] flex-col gap-3 px-5 py-6 text-xs leading-relaxed text-ink-ghost md:pr-[76px]">
+        <div className="mx-auto flex max-w-[1160px] flex-col gap-3 px-5 py-6 text-xs leading-relaxed text-ink-ghost md:max-lg:pr-[76px] lg:px-9">
           <p className="m-0 max-w-[900px] text-pretty">
             GridMind is an unofficial project and is not associated in any way with the
             Formula 1 companies. F1, FORMULA ONE, FORMULA 1, FIA FORMULA ONE WORLD

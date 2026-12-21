@@ -95,7 +95,7 @@ export function BackendWakeNotice({ onWake }: { onWake?: () => void }) {
       <div
         role="status"
         aria-live="polite"
-        className="relative w-full max-w-[460px] overflow-hidden border border-line bg-[#0C0E11] px-[clamp(20px,4vw,30px)] py-6 text-center shadow-[0_20px_60px_rgba(0,0,0,.6)]"
+        className="relative w-full max-w-[460px] overflow-hidden rounded-2xl border border-line-strong bg-surface-raised px-[clamp(20px,4vw,30px)] py-6 text-center shadow-[0_20px_60px_rgba(0,0,0,.6)]"
       >
         {!reducedMotion ? (
           <div
@@ -103,7 +103,7 @@ export function BackendWakeNotice({ onWake }: { onWake?: () => void }) {
             className="absolute left-0 top-0 h-0.5 w-[30%] animate-sweep-fast bg-gradient-to-r from-transparent via-accent to-transparent"
           />
         ) : null}
-        <div className="font-display text-lg font-semibold uppercase tracking-[0.12em] text-ink">
+        <div className="font-display text-lg font-semibold text-ink">
           Warming up the engine
         </div>
         <p className="mt-2.5 text-sm text-ink-muted">

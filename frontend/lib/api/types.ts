@@ -235,7 +235,6 @@ export interface ChatMessage {
   entities?: ResolvedEntities | null;
   table?: ChatTable | null;
   sources?: string[];
-  isClarification?: boolean;
 }
 
 export interface DashboardSummary {

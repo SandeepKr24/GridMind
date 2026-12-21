@@ -12,8 +12,8 @@ export default function manifest(): MetadataRoute.Manifest {
     description: "Ask questions about Formula 1 races in plain English.",
     start_url: "/",
     display: "standalone",
-    background_color: "#0A0B0D",
-    theme_color: "#0A0B0D",
+    background_color: "#0C0D15",
+    theme_color: "#0C0D15",
     icons: [
       { src: "/icon-192.png", sizes: "192x192", type: "image/png" },
       { src: "/icon-512.png", sizes: "512x512", type: "image/png" },
