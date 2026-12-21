@@ -198,7 +198,7 @@ export function LoadingPit({
             <button
               type="button"
               onClick={onRetry}
-              className="gm-case rounded-[10px] bg-accent px-5 py-2.5 text-sm font-bold text-accent-ink hover:bg-accent-bright"
+              className="gm-case rounded-[10px] bg-accent px-5 py-2.5 text-sm font-bold text-accent-ink hover:bg-accent-hover"
             >
               RETRY JOB
             </button>
@@ -274,7 +274,7 @@ function Light({
   reducedMotion: boolean;
 }) {
   const lit = done || active;
-  const colour = failed ? "#FFB800" : "#E8112D";
+  const colour = failed ? "rgb(var(--status-pending))" : "#E8112D";
 
   return (
     <div className="flex flex-col items-center gap-2.5">
@@ -284,7 +284,7 @@ function Light({
         style={{
           width: "clamp(38px,9vw,56px)",
           height: "clamp(38px,9vw,56px)",
-          borderColor: lit ? colour : "#34384C",
+          borderColor: lit ? colour : "rgb(var(--line-strong))",
           boxShadow: lit ? "0 0 22px rgba(232,17,45,.35)" : undefined,
         }}
       >
@@ -292,7 +292,7 @@ function Light({
           className={`h-[56%] w-[56%] rounded-full ${
             active && !done && !reducedMotion && !failed ? "animate-pulse" : ""
           }`}
-          style={{ background: lit ? colour : "#222534" }}
+          style={{ background: lit ? colour : "rgb(var(--surface-hover))" }}
         />
       </div>
       <div className="font-mono text-xs text-ink-trace">

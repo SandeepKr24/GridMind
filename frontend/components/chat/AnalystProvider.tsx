@@ -24,6 +24,7 @@ import {
   isValidQuestion,
   useUrlParam,
 } from "@/lib/hooks/useUrlParam";
+import { setDisplayPref } from "@/lib/hooks/useDisplayPref";
 import { notifyRoundsChanged } from "@/lib/roundsChanged";
 import { JobPit } from "@/components/LoadingPit";
 import type { ChatMessage, ChatResponse } from "@/lib/api/types";
@@ -308,7 +309,7 @@ function AnalystUrlSync({
 
 /**
  * A link that hands the analyst a question. With the dock on screen it types
- * the question there and the reader keeps their page; otherwise, or when
+ * the question there (unfolding it first) and the reader keeps their page; otherwise, or when
  * opened in a new tab, it goes to the chat page.
  */
 export function AskLink({
@@ -329,6 +330,7 @@ export function AskLink({
         const box = analyst?.inputRef.current;
         if (!analyst || !box || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
         event.preventDefault();
+        setDisplayPref("dock", false);
         analyst.setInput(question);
         box.focus();
       }}

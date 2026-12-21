@@ -27,6 +27,8 @@ import {
   useSeason,
 } from "./useSeason";
 import { useReducedMotion, useSound } from "./useSound";
+import { useDisplayPref } from "./useDisplayPref";
+import { DISPLAY_PREFS_SCRIPT } from "../displayPrefs";
 
 beforeEach(() => {
   search = "";
@@ -247,5 +249,44 @@ describe("useReducedMotion", () => {
       listeners.forEach((cb) => cb({ matches: false }));
     });
     expect(result.current).toBe(false);
+  });
+});
+
+describe("useDisplayPref", () => {
+  const html = document.documentElement;
+  afterEach(() => {
+    delete html.dataset.theme;
+    delete html.dataset.rail;
+  });
+
+  it("starts on the default, and the toggle switches the page and is remembered", () => {
+    const { result } = renderHook(() => useDisplayPref("theme"));
+    expect(result.current[0]).toBe(false);
+
+    act(() => result.current[1]());
+    expect(result.current[0]).toBe(true);
+    expect(html.dataset.theme).toBe("light");
+    expect(window.localStorage.getItem("gm.theme")).toBe("light");
+
+    act(() => result.current[1]());
+    expect(result.current[0]).toBe(false);
+    expect(window.localStorage.getItem("gm.theme")).toBe("dark");
+  });
+
+  it("restores saved choices before React runs", () => {
+    window.localStorage.setItem("gm.theme", "light");
+    window.localStorage.setItem("gm.rail", "folded");
+    new Function(DISPLAY_PREFS_SCRIPT)();
+    expect(html.dataset).toMatchObject({ theme: "light", rail: "folded" });
+    expect(html.dataset.dock).toBeUndefined();
+    expect(renderHook(() => useDisplayPref("rail")).result.current[0]).toBe(true);
+  });
+
+  it("follows a change made in another tab, for that choice only", () => {
+    const { result } = renderHook(() => [useDisplayPref("theme")[0], useDisplayPref("rail")[0]]);
+    act(() => {
+      window.dispatchEvent(new StorageEvent("storage", { key: "gm.theme", newValue: "light" }));
+    });
+    expect(result.current).toEqual([true, false]);
   });
 });

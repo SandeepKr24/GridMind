@@ -95,7 +95,7 @@ export function BackendWakeNotice({ onWake }: { onWake?: () => void }) {
       <div
         role="status"
         aria-live="polite"
-        className="relative w-full max-w-[460px] overflow-hidden rounded-2xl border border-line-strong bg-surface-raised px-[clamp(20px,4vw,30px)] py-6 text-center shadow-[0_20px_60px_rgba(0,0,0,.6)]"
+        className="relative w-full max-w-[460px] overflow-hidden rounded-2xl border border-line-strong bg-surface-raised px-[clamp(20px,4vw,30px)] py-6 text-center shadow-dialog"
       >
         {!reducedMotion ? (
           <div

@@ -3,6 +3,71 @@
 @tailwind utilities;
 
 @layer base {
+  /*
+   * Theme colours as RGB channels, so Tailwind can add opacity to them
+   * (tailwind.config.ts). Dark unless <html data-theme="light"> (displayPrefs.ts).
+   */
+  :root {
+    color-scheme: dark;
+    --surface-base: 12 13 21;
+    --surface-raised: 20 22 31;
+    --surface-inset: 26 28 40;
+    --surface-hover: 34 37 52;
+    --line: 39 42 58;
+    --line-strong: 52 56 76;
+    --line-subtle: 32 35 47;
+    --ink: 238 239 248;
+    --ink-muted: 188 191 211;
+    --ink-dim: 169 172 195;
+    --ink-faint: 160 164 188;
+    --ink-ghost: 151 155 180;
+    --ink-trace: 131 135 161;
+    --accent-bright: 255 126 97;
+    --accent-soft: 255 164 143;
+    --link: 163 173 255;
+    --status-ready: 0 214 143;
+    --status-pending: 255 184 0;
+    --status-idle: 107 112 144;
+    --axis: 74 79 105;
+    --bar-lead: 139 151 255;
+    --bar: 95 103 163;
+    --bar-negative: 255 138 107;
+    --overlay: rgb(6 7 13 / 0.94);
+    --shadow: rgb(0 0 0 / 0.45);
+    /* Outlines data colours that would fade into a white panel. */
+    --mark-edge: transparent;
+  }
+
+  [data-theme="light"] {
+    color-scheme: light;
+    --surface-base: 243 244 250;
+    --surface-raised: 255 255 255;
+    --surface-inset: 236 238 247;
+    --surface-hover: 226 229 242;
+    --line: 217 220 234;
+    --line-strong: 192 196 217;
+    --line-subtle: 228 230 241;
+    --ink: 20 22 42;
+    --ink-muted: 60 64 90;
+    --ink-dim: 76 80 106;
+    --ink-faint: 83 87 111;
+    --ink-ghost: 88 92 117;
+    --ink-trace: 101 105 130;
+    --accent-bright: 190 52 18;
+    --accent-soft: 143 37 9;
+    --link: 47 59 196;
+    --status-ready: 0 112 74;
+    --status-pending: 127 82 0;
+    --status-idle: 124 128 152;
+    --axis: 154 158 182;
+    --bar-lead: 47 59 196;
+    --bar: 127 136 204;
+    --bar-negative: 210 73 43;
+    --overlay: rgb(236 238 247 / 0.94);
+    --shadow: rgb(20 22 42 / 0.16);
+    --mark-edge: rgb(20 22 42 / 0.35);
+  }
+
   html,
   body {
     @apply bg-surface-base text-ink font-body antialiased;
@@ -34,7 +99,7 @@
 
   /* Visible focus is non-negotiable — keyboard users need to see where they are. */
   :focus-visible {
-    outline: 2px solid #a3adff;
+    outline: 2px solid rgb(var(--link));
     outline-offset: 2px;
   }
 
@@ -49,7 +114,7 @@
       animation-duration: 0.01ms !important;
       animation-delay: 0ms !important;
       animation-iteration-count: 1 !important;
-      transition-duration: 0.01ms !important;
+      transition: none !important;
       scroll-behavior: auto !important;
     }
   }
@@ -88,7 +153,63 @@
     display: table-cell;
   }
 
-  /* White focus ring on the rail, where the usual one is too close in colour. */
+  /*
+   * The side panels. Folding one slides it off screen and gives its width to
+   * the page. Hidden once it is out, so Tab cannot reach what is inside, and
+   * shown at once on the way back, so it can take focus straight away.
+   * The breakpoints are Tailwind's `lg` and `dock`.
+   */
+  :root {
+    --rail-width: 256px;
+    --dock-width: 372px;
+  }
+  [data-rail="folded"] {
+    --rail-width: 0px;
+  }
+  [data-dock="folded"] {
+    --dock-width: 0px;
+  }
+  .gm-rail-tab {
+    left: var(--rail-width);
+    transition: left 200ms ease-out;
+  }
+  .gm-dock-tab {
+    right: var(--dock-width);
+    transition: right 200ms ease-out;
+  }
+  [data-rail="folded"] .gm-rail-tab svg,
+  [data-dock="folded"] .gm-dock-tab svg {
+    transform: rotate(180deg);
+  }
+  @media (min-width: 1024px) {
+    .gm-workspace {
+      padding-left: var(--rail-width);
+      transition: padding 200ms ease-out;
+    }
+    .gm-rail-panel {
+      left: calc(var(--rail-width) - 256px);
+      transition: left 200ms ease-out;
+    }
+    [data-rail="folded"] .gm-rail-panel {
+      visibility: hidden;
+      transition: left 200ms ease-out, visibility 0s 200ms;
+    }
+  }
+  @media (min-width: 1360px) {
+    .gm-workspace-dock {
+      padding-right: var(--dock-width);
+    }
+    .gm-dock-panel {
+      right: calc(var(--dock-width) - 372px);
+      transition: right 200ms ease-out;
+    }
+    [data-dock="folded"] .gm-dock-panel {
+      visibility: hidden;
+      transition: right 200ms ease-out, visibility 0s 200ms;
+    }
+  }
+
+  /* White focus ring on the rail and hero, where the usual one is too close in colour. */
   .gm-rail :focus-visible {
     outline-color: #fff;
   }
@@ -100,6 +221,6 @@
   /* A panel body that scrolls by itself: a thin scrollbar in the theme's colours. */
   .gm-scroll-box {
     scrollbar-width: thin;
-    scrollbar-color: theme("colors.ink.trace") transparent;
+    scrollbar-color: rgb(var(--ink-trace)) transparent;
   }
 }

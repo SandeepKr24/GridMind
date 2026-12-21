@@ -102,7 +102,7 @@ export function Button({
   const base =
     "rounded-[10px] font-display font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-40";
   const styles = {
-    primary: "bg-accent text-accent-ink hover:bg-accent-bright px-6 py-3 text-base",
+    primary: "bg-accent text-accent-ink hover:bg-accent-hover px-6 py-3 text-base",
     ghost:
       "border border-line-strong bg-transparent text-ink hover:border-ink hover:bg-surface-hover px-6 py-3 text-base",
     quiet:

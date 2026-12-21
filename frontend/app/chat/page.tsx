@@ -34,7 +34,7 @@ function ChatContent() {
         </div>
 
         {/* Sits above the phone tab bar, and at the bottom edge beside the rail. */}
-        <Panel className="sticky bottom-[calc(68px+env(safe-area-inset-bottom,0px))] z-20 p-3 shadow-[0_8px_24px_rgba(0,0,0,.45)] lg:bottom-4">
+        <Panel className="sticky bottom-[calc(68px+env(safe-area-inset-bottom,0px))] z-20 p-3 shadow-float lg:bottom-4">
           <AskForm />
         </Panel>
 

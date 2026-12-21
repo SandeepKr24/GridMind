@@ -3,6 +3,7 @@ import { Hanken_Grotesk } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
 import { AppShell } from "@/components/AppShell";
 import { SettingsProvider } from "@/components/SettingsProvider";
+import { DISPLAY_PREFS_SCRIPT } from "@/lib/displayPrefs";
 import "lenis/dist/lenis.css";
 import "./globals.css";
 
@@ -26,7 +27,11 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className={body.variable}>
+    // The script below sets data attributes here before React loads.
+    <html lang="en" className={body.variable} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: DISPLAY_PREFS_SCRIPT }} />
+      </head>
       <body>
         <SettingsProvider>
           <AppShell>{children}</AppShell>

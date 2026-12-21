@@ -7,6 +7,8 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { useSettings } from "@/components/SettingsProvider";
 import { SiteFooter } from "@/components/SiteFooter";
 import { FORZA_HELPER_URL, QuickIsland } from "@/components/QuickIsland";
+import { PanelToggle } from "@/components/PanelToggle";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import { BackendWakeNotice } from "@/components/BackendWakeNotice";
 import { RoundList } from "@/components/RoundList";
 import { AnalystProvider } from "@/components/chat/AnalystProvider";
@@ -27,7 +29,8 @@ const NAV = [
 
 /**
  * The workspace: rounds on the left, the page in the middle, the analyst on the
- * right. The page is what scrolls; the two sides stay put.
+ * right. The page is what scrolls; the two sides stay put, and either can be
+ * folded away.
  *
  * Below `lg` the rail becomes a top bar plus a tab bar at the bottom. It is one
  * header in the markup either way, so each control exists once. Below `dock`
@@ -57,23 +60,27 @@ export function AppShell({ children }: { children: ReactNode }) {
   return (
     <AnalystProvider>
       <div
-        className={`relative min-h-screen bg-surface-base pb-[calc(56px+env(safe-area-inset-bottom,0px))] lg:pb-0 lg:pl-[256px] ${
-          onChatPage ? "" : "dock:pr-[372px]"
+        className={`gm-workspace relative min-h-screen bg-surface-base pb-[calc(56px+env(safe-area-inset-bottom,0px))] lg:pb-0 ${
+          onChatPage ? "" : "gm-workspace-dock"
         }`}
       >
         {/* No filter or transform here: the tab bar inside is fixed to the screen. */}
         <header
           ref={headerRef}
-          className="gm-rail sticky top-0 z-40 flex flex-wrap items-center gap-x-3 gap-y-1 bg-rail px-4 py-2.5 text-white lg:fixed lg:inset-y-0 lg:left-0 lg:w-[256px] lg:flex-col lg:flex-nowrap lg:items-stretch lg:gap-0 lg:p-0"
+          id="side-rail"
+          className="gm-rail gm-rail-panel sticky top-0 z-40 flex flex-wrap items-center gap-x-3 gap-y-1 bg-rail px-4 py-2.5 text-white lg:fixed lg:inset-y-0 lg:w-[256px] lg:flex-col lg:flex-nowrap lg:items-stretch lg:gap-0 lg:p-0"
         >
-          <Link href="/" className="mr-auto flex items-center gap-2.5 text-white no-underline lg:mr-0 lg:px-5 lg:pb-3 lg:pt-5">
-            {/* The start-lights icon, served from app/icon.svg. Decorative: the wordmark names the link. */}
-            <Image src="/icon.svg" alt="" width={32} height={32} unoptimized priority />
-            <span className="max-[359px]:sr-only">
-              <span className="block font-display text-xl font-extrabold leading-tight tracking-[-0.03em]">GridMind</span>
-              <span className="hidden text-xs text-rail-ink lg:block">AI race analyst</span>
-            </span>
-          </Link>
+          <div className="mr-auto flex items-center gap-2.5 lg:mr-0 lg:gap-4 lg:px-5 lg:pb-3 lg:pt-5">
+            <Link href="/" className="flex items-center gap-2.5 text-white no-underline">
+              {/* The start-lights icon, served from app/icon.svg. Decorative: the wordmark names the link. */}
+              <Image src="/icon.svg" alt="" width={32} height={32} unoptimized priority />
+              <span className="max-[374px]:sr-only">
+                <span className="block font-display text-xl font-extrabold leading-tight tracking-[-0.03em]">GridMind</span>
+                <span className="hidden text-xs text-rail-ink lg:block">AI race analyst</span>
+              </span>
+            </Link>
+            <ThemeToggle />
+          </div>
 
           <nav
             aria-label="Main"
@@ -141,6 +148,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             </>
           ) : null}
         </header>
+        <PanelToggle panel="rail" name="menu" controls="side-rail" />
 
         {/* md:max-lg:pr-[76px] keeps text clear of the quick-links island (48px, 12px from the edge). */}
         <main className="mx-auto max-w-[1160px] px-5 pb-20 pt-7 md:max-lg:pr-[76px] lg:px-9 lg:pt-9" key={wakeKey}>
@@ -150,12 +158,16 @@ export function AppShell({ children }: { children: ReactNode }) {
         <SiteFooter />
 
         {onChatPage ? null : (
-          <aside
-            aria-label="Race analyst"
-            className="fixed inset-y-0 right-0 z-30 hidden w-[372px] flex-col border-l border-line bg-surface-raised dock:flex"
-          >
-            {hasDockRoom ? <AnalystDock /> : null}
-          </aside>
+          <>
+            <PanelToggle panel="dock" name="race analyst" controls="analyst-dock" />
+            <aside
+              id="analyst-dock"
+              aria-label="Race analyst"
+              className="gm-dock-panel fixed inset-y-0 z-30 hidden w-[372px] flex-col border-l border-line bg-surface-raised dock:flex"
+            >
+              {hasDockRoom ? <AnalystDock /> : null}
+            </aside>
+          </>
         )}
       </div>
 

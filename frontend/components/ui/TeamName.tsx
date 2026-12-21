@@ -35,7 +35,7 @@ function TeamMark({ name }: { name: string }) {
       aria-hidden="true"
       data-testid="team-colour"
       className="inline-block h-4 w-1 shrink-0 rounded-sm"
-      style={{ backgroundColor: teamColor(key) }}
+      style={{ backgroundColor: teamColor(key), boxShadow: "inset 0 0 0 1px var(--mark-edge)" }}
     />
   );
 }

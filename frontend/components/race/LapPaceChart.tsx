@@ -18,7 +18,7 @@ import { ChartTooltip, type TooltipState } from "./ChartTooltip";
 
 const HEIGHT = 280;
 const M = { top: 12, right: 18, bottom: 30, left: 58 };
-const SURFACE = "#14161F";
+const SURFACE = "rgb(var(--surface-raised))";
 /** Pixels a lap label needs so neighbouring labels never touch. */
 const LABEL_ROOM = 32;
 
@@ -137,7 +137,7 @@ export function LapPaceChart({
           ))}
 
           {hoverLap !== null ? (
-            <line x1={x(hoverLap)} x2={x(hoverLap)} y1={M.top} y2={M.top + plotH} stroke="#8387A1" />
+            <line x1={x(hoverLap)} x2={x(hoverLap)} y1={M.top} y2={M.top + plotH} stroke="rgb(var(--ink-trace))" />
           ) : null}
 
           <g clipPath="url(#pace-plot)">

@@ -212,7 +212,7 @@ export function RaceControlList({ events }: { events: RaceControlEvent[] }) {
           value={lapText}
           onChange={(event) => setLapText(event.target.value)}
           placeholder="All"
-          className="w-24 rounded-lg border border-line-strong bg-surface-inset px-3 py-1.5 font-mono text-sm text-ink [color-scheme:dark] placeholder:text-ink-trace"
+          className="w-24 rounded-lg border border-line-strong bg-surface-inset px-3 py-1.5 font-mono text-sm text-ink placeholder:text-ink-trace"
         />
         {lapText !== "" ? (
           <button

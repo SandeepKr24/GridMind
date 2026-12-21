@@ -171,7 +171,7 @@ export function QuickIsland() {
 
   const group = (items: IslandItem[], position: "above" | "below") => (
     <div
-      className={`absolute left-1/2 flex -translate-x-1/2 flex-col items-center gap-1 rounded-full border border-line-strong bg-surface-raised/95 p-1 shadow-[0_8px_24px_rgba(0,0,0,.45)] backdrop-blur-[10px] transition-[opacity,transform] duration-200 ${
+      className={`absolute left-1/2 flex -translate-x-1/2 flex-col items-center gap-1 rounded-full border border-line-strong bg-surface-raised/95 p-1 shadow-float backdrop-blur-[10px] transition-[opacity,transform] duration-200 ${
         position === "above" ? "bottom-full mb-2" : "top-full mt-2"
       } ${
         open
@@ -210,7 +210,7 @@ export function QuickIsland() {
         aria-expanded={open}
         aria-controls={menuId}
         onClick={toggle}
-        className={`flex h-12 w-12 items-center justify-center rounded-full border bg-surface-raised/95 shadow-[0_8px_24px_rgba(0,0,0,.45)] backdrop-blur-[10px] transition-colors ${
+        className={`flex h-12 w-12 items-center justify-center rounded-full border bg-surface-raised/95 shadow-float backdrop-blur-[10px] transition-colors ${
           open ? "border-accent" : "border-line-strong hover:border-ink-ghost"
         }`}
       >

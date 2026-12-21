@@ -5,7 +5,7 @@
 
 /**
  * Driver colours for the lap pace chart, in fixed slot order: winner, second,
- * third. Validated on the panel surface (#14161F) with the dataviz palette
+ * third. Validated on both panel surfaces (#14161F, #FFFFFF) with the dataviz palette
  * checker, all pairs, since lines cross: worst colour-blind separation
  * ΔE 9.4, normal vision ΔE 20.9, every slot above 3:1 contrast.
  */
@@ -16,8 +16,8 @@ export const GAIN_COLOUR = "#3987e5";
 export const LOSS_COLOUR = "#e66767";
 
 /** Chart chrome: one step off the panel surface, hairline weight. */
-export const GRID_COLOUR = "#272A3A";
-export const AXIS_COLOUR = "#4A4F69";
+export const GRID_COLOUR = "rgb(var(--line))";
+export const AXIS_COLOUR = "rgb(var(--axis))";
 
 export function formatLapTime(ms: number, { axis = false }: { axis?: boolean } = {}): string {
   const minutes = Math.floor(ms / 60_000);

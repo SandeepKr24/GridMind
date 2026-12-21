@@ -100,6 +100,7 @@ export function TyreStrategyChart({
                       // The 2px surface gap between stints marks the stop.
                       width: last ? `${share * 100}%` : `calc(${share * 100}% - 2px)`,
                       background: spec.colour,
+                      boxShadow: "inset 0 0 0 1px var(--mark-edge)",
                       borderRadius: last ? "0 4px 4px 0" : 0,
                       animationDelay: `${i * 90}ms`,
                     }}
@@ -159,7 +160,7 @@ function CompoundBadge({ compound }: { compound: TyreCompound }) {
     <span
       aria-hidden="true"
       className="flex h-5 w-5 items-center justify-center rounded-full text-xs font-bold leading-none"
-      style={{ background: spec.colour, color: spec.ink }}
+      style={{ background: spec.colour, color: spec.ink, boxShadow: "inset 0 0 0 1px var(--mark-edge)" }}
     >
       {spec.letter}
     </span>

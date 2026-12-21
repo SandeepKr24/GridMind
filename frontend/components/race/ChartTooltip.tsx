@@ -31,7 +31,7 @@ export function ChartTooltip({ tip, containerWidth }: { tip: TooltipState | null
   return (
     <div
       role="tooltip"
-      className="pointer-events-none absolute z-20 rounded-lg border border-line-strong bg-surface-base/95 px-3 py-2.5 shadow-[0_8px_24px_rgba(0,0,0,0.45)] backdrop-blur-sm"
+      className="pointer-events-none absolute z-20 rounded-lg border border-line-strong bg-surface-base/95 px-3 py-2.5 shadow-float backdrop-blur-sm"
       style={{ left, top: Math.max(0, tip.y - 12), width: WIDTH }}
     >
       <div className="gm-label mb-1.5">{tip.title}</div>

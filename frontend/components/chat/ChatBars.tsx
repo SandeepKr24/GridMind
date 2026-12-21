@@ -19,7 +19,7 @@ export function ChatBars({ series }: { series: BarSeries }) {
         {series.points.map((point, i) => {
           const width = (Math.abs(point.value) / max) * (hasNegative ? 50 : 100);
           const negative = point.value < 0;
-          const colour = negative ? "#FF8A6B" : i === 0 ? "#8B97FF" : "#5F67A3";
+          const colour = `rgb(var(--${negative ? "bar-negative" : i === 0 ? "bar-lead" : "bar"}))`;
           return (
             <div key={`${point.label}-${i}`} className="flex items-center gap-3">
               <div className="w-[104px] shrink-0 truncate font-mono text-xs text-ink-muted">

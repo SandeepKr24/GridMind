@@ -34,12 +34,12 @@ export default function DashboardPage() {
 
 function Hero() {
   return (
-    <section className="animate-fade rounded-2xl bg-rail p-[clamp(26px,4vw,48px)]">
+    <section className="gm-rail animate-fade rounded-2xl bg-rail p-[clamp(26px,4vw,48px)]">
       <div className="max-w-[840px]">
         <div className="mb-3 text-sm font-medium text-rail-ink">
           Live data, on demand
         </div>
-        <h1 className="m-0 mb-5 gm-title text-[clamp(36px,4.6vw,60px)]">
+        <h1 className="m-0 mb-5 gm-title text-[clamp(36px,4.6vw,60px)] text-white">
           Ask questions.
           <br />
           Explore the data.
