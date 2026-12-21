@@ -1,5 +1,10 @@
 import type { Metadata } from "next";
+<<<<<<< HEAD
 import { Hanken_Grotesk } from "next/font/google";
+=======
+import { Inter, JetBrains_Mono, Titillium_Web } from "next/font/google";
+import { Analytics } from "@vercel/analytics/next";
+>>>>>>> 220fa627d0a7b9b950861685b16b6873285420fb
 import { AppShell } from "@/components/AppShell";
 import { SettingsProvider } from "@/components/SettingsProvider";
 import "lenis/dist/lenis.css";
@@ -30,6 +35,7 @@ export default function RootLayout({
         <SettingsProvider>
           <AppShell>{children}</AppShell>
         </SettingsProvider>
+        <Analytics />
       </body>
     </html>
   );
